@@ -10,6 +10,12 @@
 <nav class="navbar navbar-expand navbar-dark bg-success mb-4">
     <div class="container">
         <a class="navbar-brand fw-bold" href="{{ url('/') }}">TEMBAKU</a>
+        @auth
+            <ul class="navbar-nav me-auto ms-3">
+                <li class="nav-item"><a class="nav-link" href="{{ route('products.index') }}">Produk</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ route('dashboard') }}">Dashboard BI</a></li>
+            </ul>
+        @endauth
         <div class="ms-auto d-flex align-items-center text-white">
             @auth
                 <span class="me-3">{{ auth()->user()->name }} <span class="badge bg-light text-success">{{ auth()->user()->role }}</span></span>
@@ -30,5 +36,6 @@
     @endif
     @yield('content')
 </div>
+@stack('scripts')
 </body>
 </html>
