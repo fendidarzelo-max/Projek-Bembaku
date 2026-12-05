@@ -13,6 +13,7 @@
         @auth
             <ul class="navbar-nav me-auto ms-3">
                 <li class="nav-item"><a class="nav-link" href="{{ route('products.index') }}">Produk</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ route('orders.index') }}">Pesanan</a></li>
                 <li class="nav-item"><a class="nav-link" href="{{ route('dashboard') }}">Dashboard BI</a></li>
             </ul>
         @endauth
@@ -33,6 +34,9 @@
 <div class="container pb-5">
     @if (session('success'))
         <div class="alert alert-success">{{ session('success') }}</div>
+    @endif
+    @if ($errors->has('order'))
+        <div class="alert alert-danger">{{ $errors->first('order') }}</div>
     @endif
     @yield('content')
 </div>

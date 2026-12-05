@@ -1,9 +1,10 @@
 @extends('layouts.app')
 @section('title', 'Katalog Produk')
 @section('content')
+@php $role = auth()->user()->role; @endphp
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h4 class="mb-0">Katalog Produk Tembakau</h4>
-    @if (in_array(auth()->user()->role, ['petani', 'pengepul', 'admin']))
+    @if (in_array($role, ['petani', 'pengepul', 'admin']))
         <a href="{{ route('products.create') }}" class="btn btn-success">+ Tambah Produk</a>
     @endif
 </div>
@@ -49,7 +50,10 @@
                     <td class="text-end">Rp {{ number_format($p->price_per_kg, 0, ',', '.') }}</td>
                     <td class="text-end">{{ number_format($p->stocks_sum_quantity_kg ?? 0, 0, ',', '.') }}</td>
                     <td class="text-end">
-                        @if (auth()->user()->role === 'admin' || $p->seller_id === auth()->id())
+                        @if (in_array($role, ['pengepul', 'pabrik', 'admin']) && $p->seller_id !== auth()->id() && ($p->stocks_sum_quantity_kg ?? 0) > 0)
+                            <a href="{{ route('orders.create', $p) }}" class="btn btn-sm btn-success">Pesan</a>
+                        @endif
+                        @if ($role === 'admin' || $p->seller_id === auth()->id())
                             <a href="{{ route('products.edit', $p) }}" class="btn btn-sm btn-outline-primary">Ubah</a>
                             <form method="POST" action="{{ route('products.destroy', $p) }}" class="d-inline" onsubmit="return confirm('Hapus produk ini?')">
                                 @csrf @method('DELETE')
