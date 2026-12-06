@@ -1,11 +1,11 @@
 <?php
 
-use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DataController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\SpkController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('products.index'));
@@ -32,9 +32,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/orders/{order}/receive', [OrderController::class, 'receive'])->name('orders.receive');
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
 
-    // Data & Modul SPK / BA
-    Route::get('/spk', [AnalyticsController::class, 'spk'])->name('spk.index');
-    Route::get('/ba', [AnalyticsController::class, 'ba'])->name('ba.index');
+    // SPK pemilihan pemasok (SAW)
+    Route::get('/spk', [SpkController::class, 'index'])->name('spk.index');
+
+    // Data untuk modul SPK dan BA
     Route::get('/data/pemasok', [DataController::class, 'pemasok'])->name('data.pemasok');
     Route::get('/data/penjualan-bulanan', [DataController::class, 'penjualanBulanan'])->name('data.penjualan');
 });
