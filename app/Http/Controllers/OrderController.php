@@ -3,280 +3,262 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Shipment;
-use App\Models\Stock;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Str;
 
 class OrderController extends Controller
 {
-    private const METODE = ['Transfer Bank', 'E-Wallet', 'QRIS'];
-
-    // ---------- Hak akses ----------
-    private function canBuy(): bool
-    {
-        return in_array(auth()->user()->role, ['pengepul', 'pabrik', 'admin']);
-    }
-
-    private function isAdmin(): bool
-    {
-        return auth()->user()->role === 'admin';
-    }
-
-    private function isBuyer(Order $order): bool
-    {
-        return $order->buyer_id === auth()->id();
-    }
-
-    private function isSeller(Order $order): bool
-    {
-        $order->loadMissing('items.product');
-        return $order->items->contains(fn ($i) => $i->product && $i->product->seller_id === auth()->id());
-    }
-
-    // ---------- Riwayat pesanan ----------
     public function index(Request $request)
     {
-        $user = auth()->user();
-        $tab = $request->query('tab');
+        $user = Auth::user();
+        $tab = $request->get('tab', 'semua');
 
-        $query = Order::with(['buyer', 'items.product.seller', 'payment', 'shipment'])->latest('id');
+        $query = Order::with(['buyer', 'items.product.seller', 'payment', 'shipment'])->latest();
 
-        if (! $this->isAdmin()) {
-            if ($tab === 'pembelian') {
-                $query->where('buyer_id', $user->id);
-            } elseif ($tab === 'penjualan') {
-                $query->whereHas('items.product', fn ($p) => $p->where('seller_id', $user->id));
-            } else {
-                $query->where(function ($q) use ($user) {
+        if ($user && $user->role !== 'admin') {
+            $query->where(function ($q) use ($user, $tab) {
+                if ($tab === 'pembelian') {
+                    $q->where('buyer_id', $user->id);
+                } elseif ($tab === 'penjualan') {
+                    $q->whereHas('items.product', fn ($p) => $p->where('seller_id', $user->id));
+                } else {
                     $q->where('buyer_id', $user->id)
                       ->orWhereHas('items.product', fn ($p) => $p->where('seller_id', $user->id));
-                });
-            }
+                }
+            });
+        } elseif ($tab === 'pembelian' && $user) {
+            $query->where('buyer_id', $user->id);
         }
 
         $orders = $query->paginate(10)->withQueryString();
 
-        return view('orders.index', compact('orders'));
+        return view('orders.index', compact('orders', 'tab'));
     }
 
-    // ---------- Form pesanan ----------
     public function create(Product $product)
     {
-        abort_unless($this->canBuy(), 403, 'Peran Anda tidak dapat membuat pesanan.');
-        abort_if($product->seller_id === auth()->id(), 403, 'Anda tidak dapat memesan produk sendiri.');
+        $user = Auth::user();
 
-        $product->load('seller');
-        $stok = (float) $product->stocks()->sum('quantity_kg');
-        if ($stok < 1) {
-            return redirect()->route('products.index')->with('error', 'Stok produk sedang habis.');
+        if ((int) $product->seller_id === (int) $user->id) {
+            return redirect()->route('products.index')
+                ->with('error', 'Anda tidak dapat memesan produk milik Anda sendiri.');
         }
 
-        return view('orders.create', compact('product', 'stok'));
+        $availableStock = $this->getAvailableStock($product);
+
+        if ($availableStock <= 0) {
+            return redirect()->route('products.index')
+                ->with('error', 'Stok produk sedang kosong.');
+        }
+
+        return view('orders.create', compact('product', 'availableStock'));
     }
 
     public function store(Request $request, Product $product)
     {
-        abort_unless($this->canBuy(), 403, 'Peran Anda tidak dapat membuat pesanan.');
-        abort_if($product->seller_id === auth()->id(), 403, 'Anda tidak dapat memesan produk sendiri.');
+        $user = Auth::user();
 
-        $data = $request->validate(['quantity_kg' => ['required', 'numeric', 'min:1']]);
-        $qty = (float) $data['quantity_kg'];
-
-        try {
-            $order = DB::transaction(function () use ($product, $qty) {
-                $stok = (float) $product->stocks()->lockForUpdate()->sum('quantity_kg');
-                if ($qty > $stok) {
-                    throw new \RuntimeException('Stok tidak cukup. Tersedia ' . number_format($stok, 0, ',', '.') . ' kg.');
-                }
-
-                $price = (float) $product->price_per_kg;
-                $subtotal = round($qty * $price, 2);
-                $prefix = 'TBK-' . now()->format('Ymd') . '-';
-                $seq = ((int) Order::max('id')) + 1;
-                while (Order::where('order_code', $prefix . str_pad($seq, 3, '0', STR_PAD_LEFT))->exists()) {
-                    $seq++;
-                }
-
-                $order = Order::create([
-                    'buyer_id' => auth()->id(),
-                    'order_code' => $prefix . str_pad($seq, 3, '0', STR_PAD_LEFT),
-                    'total_price' => $subtotal,
-                    'status' => 'menunggu',
-                    'ordered_at' => now(),
-                ]);
-
-                $order->items()->create([
-                    'product_id' => $product->id,
-                    'quantity_kg' => $qty,
-                    'price_per_kg' => $price,
-                    'subtotal' => $subtotal,
-                ]);
-
-                return $order;
-            });
-        } catch (\RuntimeException $e) {
-            return back()->withErrors(['quantity_kg' => $e->getMessage()])->withInput();
+        if ((int) $product->seller_id === (int) $user->id) {
+            return back()->withInput()
+                ->with('error', 'Anda tidak dapat memesan produk milik Anda sendiri.');
         }
 
-        return redirect()->route('orders.show', $order)->with('success', 'Pesanan dibuat. Silakan lakukan pembayaran.');
+        $availableStock = $this->getAvailableStock($product);
+
+        $validated = $request->validate([
+            'quantity' => ['required', 'numeric', 'min:0.1', 'max:' . max($availableStock, 0)],
+        ], [
+            'quantity.required' => 'Jumlah pesanan wajib diisi.',
+            'quantity.min'      => 'Jumlah pesanan minimal 0,1 kg.',
+            'quantity.max'      => 'Jumlah pesanan melebihi stok tersedia (' . $availableStock . ' kg).',
+        ]);
+
+        $qty = (float) $validated['quantity'];
+        $price = (float) ($product->price_per_kg ?? $product->price ?? 0);
+        $subtotal = $qty * $price;
+
+        $order = DB::transaction(function () use ($user, $product, $qty, $price, $subtotal) {
+            $orderCode = 'TBK-' . now()->format('Ymd') . '-' . str_pad((string) ((Order::max('id') ?? 0) + 1), 3, '0', STR_PAD_LEFT);
+
+            $order = Order::create([
+                'buyer_id'    => $user->id,
+                'order_code'  => $orderCode,
+                'total_price' => $subtotal,
+                'status'      => 'menunggu',
+                'ordered_at'  => now(),
+            ]);
+
+            OrderItem::create([
+                'order_id'   => $order->id,
+                'product_id' => $product->id,
+                'quantity'   => $qty,
+                'price'      => $price,
+                'subtotal'   => $subtotal,
+            ]);
+
+            return $order;
+        });
+
+        return redirect()->route('orders.show', $order->id)
+            ->with('success', 'Pesanan ' . $order->order_code . ' berhasil dibuat. Silakan lakukan pembayaran.');
     }
 
-    // ---------- Detail ----------
     public function show(Order $order)
     {
-        abort_unless($this->isBuyer($order) || $this->isSeller($order) || $this->isAdmin(), 403);
-
         $order->load(['buyer', 'items.product.seller', 'payment', 'shipment']);
 
-        return view('orders.show', [
-            'order' => $order,
-            'isBuyer' => $this->isBuyer($order),
-            'isSeller' => $this->isSeller($order),
-            'isAdmin' => $this->isAdmin(),
-            'metode' => self::METODE,
-        ]);
+        return view('orders.show', compact('order'));
     }
 
-    // ---------- Pembayaran (simulasi, tanpa payment gateway) ----------
     public function pay(Request $request, Order $order)
     {
-        abort_unless($this->isBuyer($order) || $this->isAdmin(), 403);
+        $currentStatus = strtolower((string) $order->status);
 
-        $data = $request->validate(['method' => ['required', Rule::in(self::METODE)]]);
-
-        try {
-            DB::transaction(function () use ($order, $data) {
-                $o = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
-                if ($o->status !== 'menunggu') {
-                    throw new \RuntimeException('Pesanan ini tidak dapat dibayar (status: ' . $o->status . ').');
-                }
-
-                $o->load('items');
-                foreach ($o->items as $item) {
-                    $this->kurangiStok($item->product_id, (float) $item->quantity_kg);
-                }
-
-                Payment::create([
-                    'order_id' => $o->id,
-                    'method' => $data['method'],
-                    'amount' => $o->total_price,
-                    'status' => 'berhasil',
-                    'paid_at' => now(),
-                ]);
-
-                $o->update(['status' => 'dibayar']);
-            });
-        } catch (\RuntimeException $e) {
-            return back()->withErrors(['order' => $e->getMessage()]);
+        if ($currentStatus !== 'menunggu') {
+            return redirect()->route('orders.show', $order->id)
+                ->with('error', 'Pembayaran hanya dapat dikonfirmasi untuk pesanan berstatus menunggu.');
         }
 
-        return redirect()->route('orders.show', $order)->with('success', 'Pembayaran berhasil dikonfirmasi.');
-    }
-
-    // Stok dikurangi dari batch terlama (FIFO)
-    private function kurangiStok(int $productId, float $butuh): void
-    {
-        $stocks = Stock::where('product_id', $productId)
-            ->where('quantity_kg', '>', 0)
-            ->orderBy('harvest_date')->orderBy('id')
-            ->lockForUpdate()
-            ->get();
-
-        if ($stocks->sum(fn ($s) => (float) $s->quantity_kg) < $butuh) {
-            throw new \RuntimeException('Stok produk tidak mencukupi saat pembayaran.');
-        }
-
-        foreach ($stocks as $s) {
-            if ($butuh <= 0) {
-                break;
-            }
-            $ambil = min((float) $s->quantity_kg, $butuh);
-            $s->update(['quantity_kg' => round((float) $s->quantity_kg - $ambil, 2)]);
-            $butuh = round($butuh - $ambil, 2);
-        }
-    }
-
-    // ---------- Pengiriman (penjual) ----------
-    public function ship(Request $request, Order $order)
-    {
-        abort_unless($this->isSeller($order) || $this->isAdmin(), 403);
-
-        $data = $request->validate([
-            'courier' => ['required', 'string', 'max:100'],
-            'tracking_no' => ['nullable', 'string', 'max:100'],
+        $validated = $request->validate([
+            'method' => ['required', 'in:Transfer Bank,E-Wallet,QRIS'],
         ]);
 
-        try {
-            DB::transaction(function () use ($order, $data) {
-                $o = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
-                if ($o->status !== 'dibayar') {
-                    throw new \RuntimeException('Pesanan hanya dapat dikirim setelah dibayar.');
+        DB::transaction(function () use ($order, $validated) {
+            // Potong stok FIFO dari batch stok produk jika relasi stocks tersedia
+            foreach ($order->items as $item) {
+                $remaining = (float) $item->quantity;
+                $batches = DB::table('stocks')
+                    ->where('product_id', $item->product_id)
+                    ->where('quantity', '>', 0)
+                    ->orderBy('created_at')
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+
+                foreach ($batches as $batch) {
+                    if ($remaining <= 0) {
+                        break;
+                    }
+                    $deduct = min((float) $batch->quantity, $remaining);
+                    DB::table('stocks')
+                        ->where('id', $batch->id)
+                        ->update([
+                            'quantity'   => (float) $batch->quantity - $deduct,
+                            'updated_at' => now(),
+                        ]);
+                    $remaining -= $deduct;
                 }
+            }
 
-                Shipment::create([
-                    'order_id' => $o->id,
-                    'courier' => $data['courier'],
-                    'tracking_no' => $data['tracking_no'] ?? null,
-                    'status' => 'dikirim',
-                ]);
+            Payment::create([
+                'order_id' => $order->id,
+                'method'   => $validated['method'],
+                'amount'   => $order->total_price,
+                'status'   => 'berhasil',
+                'paid_at'  => now(),
+            ]);
 
-                $o->update(['status' => 'dikirim']);
-            });
-        } catch (\RuntimeException $e) {
-            return back()->withErrors(['order' => $e->getMessage()]);
-        }
+            $order->update([
+                'status' => 'dibayar',
+            ]);
+        });
 
-        return redirect()->route('orders.show', $order)->with('success', 'Pesanan ditandai sudah dikirim.');
+        return redirect()->route('orders.show', $order->id)
+            ->with('success', 'Pembayaran berhasil dikonfirmasi. Status pesanan kini dibayar.');
     }
 
-    // ---------- Konfirmasi terima (pembeli) ----------
-    public function receive(Order $order)
+    public function ship(Request $request, Order $order)
     {
-        abort_unless($this->isBuyer($order) || $this->isAdmin(), 403);
+        $currentStatus = strtolower((string) $order->status);
 
-        try {
-            DB::transaction(function () use ($order) {
-                $o = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
-                if ($o->status !== 'dikirim') {
-                    throw new \RuntimeException('Pesanan belum dalam status dikirim.');
-                }
-
-                Shipment::where('order_id', $o->id)->update([
-                    'status' => 'diterima',
-                    'delivered_at' => now(),
-                ]);
-
-                $o->update(['status' => 'selesai']);
-            });
-        } catch (\RuntimeException $e) {
-            return back()->withErrors(['order' => $e->getMessage()]);
+        if ($currentStatus !== 'dibayar') {
+            return redirect()->route('orders.show', $order->id)
+                ->with('error', 'Pengiriman hanya dapat diproses untuk pesanan berstatus dibayar.');
         }
 
-        return redirect()->route('orders.show', $order)->with('success', 'Pesanan selesai. Terima kasih.');
+        $validated = $request->validate([
+            'courier'         => ['required', 'string', 'max:100'],
+            'tracking_number' => ['required', 'string', 'max:100'],
+        ], [
+            'courier.required'         => 'Nama ekspedisi wajib diisi.',
+            'tracking_number.required' => 'Nomor resi wajib diisi.',
+        ]);
+
+        DB::transaction(function () use ($order, $validated) {
+            Shipment::updateOrCreate(
+                ['order_id' => $order->id],
+                [
+                    'courier'         => $validated['courier'],
+                    'tracking_number' => $validated['tracking_number'],
+                    'status'          => 'dikirim',
+                    'shipped_at'      => now(),
+                ]
+            );
+
+            $order->update([
+                'status' => 'dikirim',
+            ]);
+        });
+
+        return redirect()->route('orders.show', $order->id)
+            ->with('success', 'Pesanan ditandai sudah dikirim dengan resi ' . $validated['tracking_number'] . '.');
     }
 
-    // ---------- Pembatalan (sebelum dibayar) ----------
+    public function complete(Order $order)
+    {
+        $currentStatus = strtolower((string) $order->status);
+
+        // Cek status SEBELUM mengubah status menjadi selesai
+        if ($currentStatus !== 'dikirim') {
+            return redirect()->route('orders.show', $order->id)
+                ->with('error', 'Pesanan belum dalam status dikirim.');
+        }
+
+        DB::transaction(function () use ($order) {
+            $order->update([
+                'status' => 'selesai',
+            ]);
+
+            Shipment::where('order_id', $order->id)->update([
+                'status'       => 'diterima',
+                'delivered_at' => now(),
+            ]);
+        });
+
+        return redirect()->route('orders.show', $order->id)
+            ->with('success', 'Pesanan berhasil dikonfirmasi diterima dan berstatus selesai.');
+    }
+
     public function cancel(Order $order)
     {
-        abort_unless($this->isBuyer($order) || $this->isAdmin(), 403);
+        $currentStatus = strtolower((string) $order->status);
 
-        try {
-            DB::transaction(function () use ($order) {
-                $o = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
-                if ($o->status !== 'menunggu') {
-                    throw new \RuntimeException('Hanya pesanan yang belum dibayar yang dapat dibatalkan.');
-                }
-
-                $o->update(['status' => 'dibatalkan']);
-            });
-        } catch (\RuntimeException $e) {
-            return back()->withErrors(['order' => $e->getMessage()]);
+        if ($currentStatus !== 'menunggu') {
+            return redirect()->route('orders.show', $order->id)
+                ->with('error', 'Hanya pesanan berstatus menunggu yang dapat dibatalkan.');
         }
 
-        return redirect()->route('orders.show', $order)->with('success', 'Pesanan dibatalkan.');
+        $order->update([
+            'status' => 'dibatalkan',
+        ]);
+
+        return redirect()->route('orders.show', $order->id)
+            ->with('success', 'Pesanan berhasil dibatalkan.');
+    }
+
+    private function getAvailableStock(Product $product): float
+    {
+        $stockSum = (float) DB::table('stocks')->where('product_id', $product->id)->sum('quantity');
+        if ($stockSum > 0) {
+            return $stockSum;
+        }
+
+        return (float) ($product->stock ?? 0);
     }
 }

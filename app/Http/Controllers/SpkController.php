@@ -4,197 +4,199 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class SpkController extends Controller
 {
-    /**
-     * Tampilkan halaman SPK (SAW), matriks normalisasi, dan peringkat alternatif.
-     */
+    private array $defaultWeights = [
+        'c1' => 30, // Kualitas Grade (Benefit)
+        'c2' => 25, // Harga / kg (Cost)
+        'c3' => 25, // Kapasitas Stok (Benefit)
+        'c4' => 20, // Ketepatan Pesanan (Benefit)
+    ];
+
     public function index(Request $request)
     {
-        $rawWeights = [
-            'kualitas' => max(0.0, (float) $request->input('w_kualitas', 0.35)), // Benefit
-            'harga'    => max(0.0, (float) $request->input('w_harga', 0.30)),    // Cost
-            'stok'     => max(0.0, (float) $request->input('w_stok', 0.20)),     // Benefit
-            'margin'   => max(0.0, (float) $request->input('w_margin', 0.15)),   // Benefit
+        if ($request->has('reset')) {
+            $rawWeights = $this->defaultWeights;
+        } else {
+            $rawWeights = [
+                'c1' => max(0, (float) $request->input('c1', $this->defaultWeights['c1'])),
+                'c2' => max(0, (float) $request->input('c2', $this->defaultWeights['c2'])),
+                'c3' => max(0, (float) $request->input('c3', $this->defaultWeights['c3'])),
+                'c4' => max(0, (float) $request->input('c4', $this->defaultWeights['c4'])),
+            ];
+        }
+
+        $totalRaw = array_sum($rawWeights);
+        if ($totalRaw <= 0) {
+            $rawWeights = $this->defaultWeights;
+            $totalRaw = array_sum($rawWeights);
+        }
+
+        // Normalisasi bobot sehingga jumlah w_j = 1.00
+        $weights = [
+            'c1' => $rawWeights['c1'] / $totalRaw,
+            'c2' => $rawWeights['c2'] / $totalRaw,
+            'c3' => $rawWeights['c3'] / $totalRaw,
+            'c4' => $rawWeights['c4'] / $totalRaw,
         ];
 
-        $totalRawWeight = array_sum($rawWeights);
-        $weights = [];
+        $rankedSuppliers = $this->calculateSaw($weights);
 
-        if ($totalRawWeight > 0) {
-            foreach ($rawWeights as $key => $val) {
-                $weights[$key] = $val / $totalRawWeight;
-            }
-        } else {
-            $weights = [
-                'kualitas' => 0.35,
-                'harga'    => 0.30,
-                'stok'     => 0.20,
-                'margin'   => 0.15,
-            ];
-            $totalRawWeight = 1.0;
-        }
+        return view('spk.index', compact('rankedSuppliers', 'rawWeights', 'weights', 'totalRaw'));
+    }
 
-        $alternatives = $this->loadAlternatives();
-        $ranked = [];
+    public function apiSuppliers(Request $request)
+    {
+        $weights = [
+            'c1' => 0.30,
+            'c2' => 0.25,
+            'c3' => 0.25,
+            'c4' => 0.20,
+        ];
 
-        if (count($alternatives) > 0) {
-            $maxKualitas = max(array_column($alternatives, 'kualitas'));
-            $minHarga    = min(array_column($alternatives, 'harga'));
-            $maxStok     = max(array_column($alternatives, 'stok'));
-            $maxMargin   = max(array_column($alternatives, 'margin'));
-
-            foreach ($alternatives as $alt) {
-                // Benefit: r_ij = x_ij / max(x_j)
-                $nKualitas = $maxKualitas > 0 ? ($alt['kualitas'] / $maxKualitas) : 1.0;
-                $nStok     = $maxStok > 0 ? ($alt['stok'] / $maxStok) : 1.0;
-                $nMargin   = $maxMargin > 0 ? ($alt['margin'] / $maxMargin) : 1.0;
-
-                // Cost: r_ij = min(x_j) / x_ij
-                $nHarga = ($alt['harga'] > 0 && $minHarga > 0) ? ($minHarga / $alt['harga']) : 0.0;
-
-                // Jika semua alternatif memiliki nilai sama pada kriteria benefit, skor normalisasi = 1
-                if ($maxKualitas == 0 && $alt['kualitas'] == 0) {
-                    $nKualitas = 1.0;
-                }
-                if ($maxStok == 0 && $alt['stok'] == 0) {
-                    $nStok = 1.0;
-                }
-                if ($maxMargin == 0 && $alt['margin'] == 0) {
-                    $nMargin = 1.0;
-                }
-
-                $skor = ($nKualitas * $weights['kualitas'])
-                      + ($nHarga * $weights['harga'])
-                      + ($nStok * $weights['stok'])
-                      + ($nMargin * $weights['margin']);
-
-                $ranked[] = array_merge($alt, [
-                    'norm' => [
-                        'kualitas' => round($nKualitas, 4),
-                        'harga'    => round($nHarga, 4),
-                        'stok'     => round($nStok, 4),
-                        'margin'   => round($nMargin, 4),
-                    ],
-                    'skor' => round($skor, 4),
-                ]);
-            }
-
-            // Urutkan skor tertinggi ke terendah; tie-breaker pakai kualitas lalu kode
-            usort($ranked, function ($a, $b) {
-                if ($b['skor'] <=> $a['skor']) {
-                    return $b['skor'] <=> $a['skor'];
-                }
-                if ($b['kualitas'] <=> $a['kualitas']) {
-                    return $b['kualitas'] <=> $a['kualitas'];
-                }
-                return strcmp($a['kode'], $b['kode']);
-            });
-        }
-
-        return view('spk.index', [
-            'ranked'         => $ranked,
-            'weights'        => $weights,
-            'rawWeights'     => $rawWeights,
-            'totalRawWeight' => round($totalRawWeight, 4),
+        return response()->json([
+            'method'  => 'SAW (Simple Additive Weighting)',
+            'weights' => $weights,
+            'data'    => $this->calculateSaw($weights),
         ]);
     }
 
-    /**
-     * Ambil data alternatif dari tabel products jika ada,
-     * dengan pembeda label/kode agar entri serupa tetap jelas.
-     */
-    private function loadAlternatives(): array
+    private function calculateSaw(array $weights): array
     {
-        if (Schema::hasTable('products')) {
-            $rows = DB::table('products')->limit(30)->get();
+        $products = DB::table('products')
+            ->leftJoin('users', 'products.seller_id', '=', 'users.id')
+            ->select(
+                'products.id as product_id',
+                'products.name as product_name',
+                'products.grade',
+                'products.price_per_kg',
+                'products.seller_id',
+                'users.name as seller_name',
+                'users.role as seller_role'
+            )
+            ->get();
 
-            if ($rows->isNotEmpty()) {
-                $mapped = [];
-                foreach ($rows as $index => $row) {
-                    $arr = (array) $row;
-
-                    $nama = $arr['nama_produk']
-                        ?? $arr['name']
-                        ?? $arr['nama']
-                        ?? $arr['title']
-                        ?? ('Alternatif #' . ($index + 1));
-
-                    $kodeAsli = $arr['kode']
-                        ?? $arr['sku']
-                        ?? $arr['code']
-                        ?? (isset($arr['id']) ? 'PRD-' . $arr['id'] : null);
-
-                    $grade = $arr['grade'] ?? $arr['varietas'] ?? $arr['kualitas_label'] ?? null;
-
-                    $harga = $arr['harga'] ?? $arr['price'] ?? 35000;
-                    $stok  = $arr['stok'] ?? $arr['stock'] ?? 50;
-
-                    $kualitas = $arr['kualitas'] ?? $arr['quality'] ?? (80 + (($index * 4) % 18));
-                    $margin   = $arr['margin'] ?? (15 + (($index * 3) % 15));
-
-                    $labelTambahan = [];
-                    if (!empty($grade)) {
-                        $labelTambahan[] = (string) $grade;
-                    }
-                    if (!empty($kodeAsli)) {
-                        $labelTambahan[] = (string) $kodeAsli;
-                    }
-
-                    $namaTampil = (string) $nama;
-                    if (!empty($labelTambahan)) {
-                        $namaTampil .= ' (' . implode(' • ', $labelTambahan) . ')';
-                    }
-
-                    $mapped[] = [
-                        'kode'     => 'A' . ($index + 1),
-                        'nama'     => $namaTampil,
-                        'kualitas' => max(0.0, (float) $kualitas),
-                        'harga'    => max(1.0, (float) $harga),
-                        'stok'     => max(0.0, (float) $stok),
-                        'margin'   => max(0.0, (float) $margin),
-                    ];
-                }
-
-                return $mapped;
-            }
+        if ($products->isEmpty()) {
+            return [];
         }
 
-        return [
-            [
-                'kode'     => 'A1',
-                'nama'     => 'Tembakau Sawah Grade A (Pamekasan)',
-                'kualitas' => 92,
-                'harga'    => 48000,
-                'stok'     => 120,
-                'margin'   => 24,
-            ],
-            [
-                'kode'     => 'A2',
-                'nama'     => 'Tembakau Tegalan Grade A',
-                'kualitas' => 88,
-                'harga'    => 42000,
-                'stok'     => 160,
-                'margin'   => 22,
-            ],
-            [
-                'kode'     => 'A3',
-                'nama'     => 'Tembakau Gunung Grade B',
-                'kualitas' => 80,
-                'harga'    => 34000,
-                'stok'     => 210,
-                'margin'   => 26,
-            ],
-            [
-                'kode'     => 'A4',
-                'nama'     => 'Tembakau Rajangan Halus Super',
-                'kualitas' => 95,
-                'harga'    => 55000,
-                'stok'     => 75,
-                'margin'   => 20,
-            ],
-        ];
+        $stockByProduct = DB::table('stocks')
+            ->select('product_id', DB::raw('COALESCE(SUM(quantity), 0) as total_stock'))
+            ->groupBy('product_id')
+            ->pluck('total_stock', 'product_id');
+
+        // Hitung performa pesanan per penjual (seller_id)
+        $orderStatsBySeller = DB::table('order_items')
+            ->join('orders', 'order_items.order_id', '=', 'orders.id')
+            ->join('products', 'order_items.product_id', '=', 'products.id')
+            ->select(
+                'products.seller_id',
+                DB::raw("SUM(CASE WHEN LOWER(orders.status) != 'dibatalkan' THEN 1 ELSE 0 END) as active_orders"),
+                DB::raw("SUM(CASE WHEN LOWER(orders.status) IN ('dibayar','dikirim','selesai') THEN 1 ELSE 0 END) as valid_orders")
+            )
+            ->groupBy('products.seller_id')
+            ->get()
+            ->keyBy('seller_id');
+
+        // Agregasi per pemasok (seller)
+        $grouped = [];
+        foreach ($products as $row) {
+            $sellerId = $row->seller_id ?? $row->product_id;
+            $gradeScore = $this->gradeToScore($row->grade);
+            $price = max((float) ($row->price_per_kg ?? 0), 1);
+            $stock = (float) ($stockByProduct[$row->product_id] ?? 0);
+
+            $stat = $orderStatsBySeller[$sellerId] ?? null;
+            $activeOrders = (int) ($stat->active_orders ?? 0);
+            $validOrders = (int) ($stat->valid_orders ?? 0);
+            $reliability = $activeOrders > 0 ? ($validOrders / $activeOrders) : 0.80;
+
+            if (!isset($grouped[$sellerId])) {
+                $grouped[$sellerId] = [
+                    'seller_id'    => $sellerId,
+                    'seller_name'  => $row->seller_name ?? ('Pemasok #' . $sellerId),
+                    'seller_role'  => $row->seller_role ?? 'pemasok',
+                    'products'     => [],
+                    'c1_list'      => [],
+                    'c2_list'      => [],
+                    'c3_stock_sum' => 0.0,
+                    'c4_ratio'     => $reliability,
+                ];
+            }
+
+            $grouped[$sellerId]['products'][] = $row->product_name . ' (' . ($row->grade ?? '-') . ')';
+            $grouped[$sellerId]['c1_list'][] = $gradeScore;
+            $grouped[$sellerId]['c2_list'][] = $price;
+            $grouped[$sellerId]['c3_stock_sum'] += $stock;
+        }
+
+        $alternatives = [];
+        foreach ($grouped as $item) {
+            $c1 = count($item['c1_list']) ? array_sum($item['c1_list']) / count($item['c1_list']) : 1.0;
+            $c2 = count($item['c2_list']) ? array_sum($item['c2_list']) / count($item['c2_list']) : 1.0;
+            $c3 = max($item['c3_stock_sum'], 0.0);
+            $c4 = max(min($item['c4_ratio'], 1.0), 0.0);
+
+            $alternatives[] = [
+                'seller_id'    => $item['seller_id'],
+                'seller_name'  => $item['seller_name'],
+                'seller_role'  => $item['seller_role'],
+                'product_list' => implode(', ', array_unique($item['products'])),
+                'c1_grade'     => round($c1, 2),
+                'c2_price'     => round($c2, 0),
+                'c3_stock'     => round($c3, 2),
+                'c4_reliability'=> round($c4 * 100, 1),
+                'c4_raw'       => $c4,
+            ];
+        }
+
+        if (empty($alternatives)) {
+            return [];
+        }
+
+        $maxC1 = max(array_column($alternatives, 'c1_grade')) ?: 1;
+        $minC2 = min(array_column($alternatives, 'c2_price')) ?: 1;
+        $maxC3 = max(array_column($alternatives, 'c3_stock')) ?: 1;
+        $maxC4 = max(array_column($alternatives, 'c4_raw')) ?: 1;
+
+        foreach ($alternatives as &$alt) {
+            $r1 = $alt['c1_grade'] / $maxC1; // benefit
+            $r2 = $alt['c2_price'] > 0 ? ($minC2 / $alt['c2_price']) : 0; // cost
+            $r3 = $maxC3 > 0 ? ($alt['c3_stock'] / $maxC3) : 0; // benefit
+            $r4 = $maxC4 > 0 ? ($alt['c4_raw'] / $maxC4) : 0; // benefit
+
+            $score = ($weights['c1'] * $r1)
+                   + ($weights['c2'] * $r2)
+                   + ($weights['c3'] * $r3)
+                   + ($weights['c4'] * $r4);
+
+            $alt['r1'] = round($r1, 4);
+            $alt['r2'] = round($r2, 4);
+            $alt['r3'] = round($r3, 4);
+            $alt['r4'] = round($r4, 4);
+            $alt['score'] = round($score, 4);
+        }
+        unset($alt);
+
+        usort($alternatives, fn ($a, $b) => $b['score'] <=> $a['score']);
+
+        foreach ($alternatives as $index => &$alt) {
+            $alt['rank'] = $index + 1;
+            $alt['recommendation'] = $index === 0 ? 'Direkomendasikan Utama' : ($index <= 2 ? 'Alternatif Layak' : 'Evaluasi Lanjutan');
+        }
+        unset($alt);
+
+        return $alternatives;
+    }
+
+    private function gradeToScore(?string $grade): float
+    {
+        return match (strtoupper(trim((string) $grade))) {
+            'A'     => 5.0,
+            'B'     => 3.0,
+            'C'     => 1.0,
+            default => is_numeric($grade) ? (float) $grade : 2.0,
+        };
     }
 }
