@@ -64,7 +64,7 @@ class DashboardController extends Controller
         $harga = DB::table('order_items AS oi')
             ->join('orders AS o', 'o.id', '=', 'oi.order_id')
             ->whereIn('o.status', self::VALID)
-            ->selectRaw("DATE_FORMAT(o.ordered_at,'%Y-%m') AS bulan, SUM(oi.subtotal)/SUM(oi.quantity_kg) AS harga_rata")
+            ->selectRaw("DATE_FORMAT(o.ordered_at,'%Y-%m') AS bulan, COALESCE(SUM(oi.subtotal)/NULLIF(SUM(oi.quantity_kg),0),0) AS harga_rata")
             ->groupByRaw("DATE_FORMAT(o.ordered_at,'%Y-%m')")
             ->orderBy('bulan')
             ->get();

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
 {
@@ -25,6 +27,7 @@ class ProductController extends Controller
             'grade' => ['required', 'in:A,B,C'],
             'price_per_kg' => ['required', 'numeric', 'min:0'],
             'description' => ['nullable', 'string'],
+            'stock_kg' => ['nullable', 'numeric', 'min:0'],
         ];
     }
 
@@ -54,8 +57,20 @@ class ProductController extends Controller
     {
         abort_unless($this->canSell(), 403, 'Peran Anda tidak dapat menjual produk.');
         $data = $request->validate($this->rules());
+        $stockKg = (float) ($data['stock_kg'] ?? 0);
+        unset($data['stock_kg']);
         $data['seller_id'] = auth()->id();
-        Product::create($data);
+
+        DB::transaction(function () use ($data, $stockKg) {
+            $product = Product::create($data);
+            if ($stockKg > 0) {
+                $product->stocks()->create([
+                    'quantity_kg' => $stockKg,
+                    'harvest_date' => now()->toDateString(),
+                    'location' => auth()->user()->address,
+                ]);
+            }
+        });
 
         return redirect()->route('products.index')->with('success', 'Produk berhasil ditambahkan.');
     }
@@ -69,7 +84,20 @@ class ProductController extends Controller
     public function update(Request $request, Product $product)
     {
         abort_unless($this->canManage($product), 403);
-        $product->update($request->validate($this->rules()));
+        $data = $request->validate($this->rules());
+        $stockKg = (float) ($data['stock_kg'] ?? 0);
+        unset($data['stock_kg']);
+
+        DB::transaction(function () use ($product, $data, $stockKg) {
+            $product->update($data);
+            if ($stockKg > 0) {
+                $product->stocks()->create([
+                    'quantity_kg' => $stockKg,
+                    'harvest_date' => now()->toDateString(),
+                    'location' => $product->seller?->address,
+                ]);
+            }
+        });
 
         return redirect()->route('products.index')->with('success', 'Produk berhasil diperbarui.');
     }
@@ -77,7 +105,16 @@ class ProductController extends Controller
     public function destroy(Product $product)
     {
         abort_unless($this->canManage($product), 403);
-        $product->delete();
+
+        if ($product->orderItems()->exists()) {
+            return back()->with('error', 'Produk tidak dapat dihapus karena sudah memiliki riwayat pesanan.');
+        }
+
+        try {
+            $product->delete();
+        } catch (QueryException) {
+            return back()->with('error', 'Produk tidak dapat dihapus karena masih terkait dengan data pesanan.');
+        }
 
         return redirect()->route('products.index')->with('success', 'Produk berhasil dihapus.');
     }

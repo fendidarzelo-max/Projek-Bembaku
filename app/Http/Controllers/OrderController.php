@@ -71,6 +71,9 @@ class OrderController extends Controller
 
         $product->load('seller');
         $stok = (float) $product->stocks()->sum('quantity_kg');
+        if ($stok < 1) {
+            return redirect()->route('products.index')->with('error', 'Stok produk sedang habis.');
+        }
 
         return view('orders.create', compact('product', 'stok'));
     }
@@ -83,32 +86,41 @@ class OrderController extends Controller
         $data = $request->validate(['quantity_kg' => ['required', 'numeric', 'min:1']]);
         $qty = (float) $data['quantity_kg'];
 
-        $stok = (float) $product->stocks()->sum('quantity_kg');
-        if ($qty > $stok) {
-            return back()->withErrors(['quantity_kg' => 'Stok tidak cukup. Tersedia ' . number_format($stok, 0, ',', '.') . ' kg.'])->withInput();
+        try {
+            $order = DB::transaction(function () use ($product, $qty) {
+                $stok = (float) $product->stocks()->lockForUpdate()->sum('quantity_kg');
+                if ($qty > $stok) {
+                    throw new \RuntimeException('Stok tidak cukup. Tersedia ' . number_format($stok, 0, ',', '.') . ' kg.');
+                }
+
+                $price = (float) $product->price_per_kg;
+                $subtotal = round($qty * $price, 2);
+                $prefix = 'TBK-' . now()->format('Ymd') . '-';
+                $seq = ((int) Order::max('id')) + 1;
+                while (Order::where('order_code', $prefix . str_pad($seq, 3, '0', STR_PAD_LEFT))->exists()) {
+                    $seq++;
+                }
+
+                $order = Order::create([
+                    'buyer_id' => auth()->id(),
+                    'order_code' => $prefix . str_pad($seq, 3, '0', STR_PAD_LEFT),
+                    'total_price' => $subtotal,
+                    'status' => 'menunggu',
+                    'ordered_at' => now(),
+                ]);
+
+                $order->items()->create([
+                    'product_id' => $product->id,
+                    'quantity_kg' => $qty,
+                    'price_per_kg' => $price,
+                    'subtotal' => $subtotal,
+                ]);
+
+                return $order;
+            });
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['quantity_kg' => $e->getMessage()])->withInput();
         }
-
-        $order = DB::transaction(function () use ($product, $qty) {
-            $price = (float) $product->price_per_kg;
-            $subtotal = $qty * $price;
-
-            $order = Order::create([
-                'buyer_id' => auth()->id(),
-                'order_code' => 'TBK-' . now()->format('Ymd') . '-' . str_pad(((int) Order::max('id')) + 1, 3, '0', STR_PAD_LEFT),
-                'total_price' => $subtotal,
-                'status' => 'menunggu',
-                'ordered_at' => now(),
-            ]);
-
-            $order->items()->create([
-                'product_id' => $product->id,
-                'quantity_kg' => $qty,
-                'price_per_kg' => $price,
-                'subtotal' => $subtotal,
-            ]);
-
-            return $order;
-        });
 
         return redirect()->route('orders.show', $order)->with('success', 'Pesanan dibuat. Silakan lakukan pembayaran.');
     }
@@ -183,8 +195,8 @@ class OrderController extends Controller
                 break;
             }
             $ambil = min((float) $s->quantity_kg, $butuh);
-            $s->update(['quantity_kg' => (float) $s->quantity_kg - $ambil]);
-            $butuh -= $ambil;
+            $s->update(['quantity_kg' => round((float) $s->quantity_kg - $ambil, 2)]);
+            $butuh = round($butuh - $ambil, 2);
         }
     }
 
@@ -252,11 +264,18 @@ class OrderController extends Controller
     {
         abort_unless($this->isBuyer($order) || $this->isAdmin(), 403);
 
-        if ($order->status !== 'menunggu') {
-            return back()->withErrors(['order' => 'Hanya pesanan yang belum dibayar yang dapat dibatalkan.']);
-        }
+        try {
+            DB::transaction(function () use ($order) {
+                $o = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+                if ($o->status !== 'menunggu') {
+                    throw new \RuntimeException('Hanya pesanan yang belum dibayar yang dapat dibatalkan.');
+                }
 
-        $order->update(['status' => 'dibatalkan']);
+                $o->update(['status' => 'dibatalkan']);
+            });
+        } catch (\RuntimeException $e) {
+            return back()->withErrors(['order' => $e->getMessage()]);
+        }
 
         return redirect()->route('orders.show', $order)->with('success', 'Pesanan dibatalkan.');
     }

@@ -1,0 +1,1981 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TEMBAKU - Platform Perdagangan & Rantai Pasok Tembakau Indonesia</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap"
+    rel="stylesheet">
+
+  <!-- Tailwind CSS Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              200: '#bbf7d0',
+              300: '#86efac',
+              400: '#4ade80',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+              800: '#2D6A4F',
+              900: '#1B4332',
+              950: '#081c15',
+            },
+            tobacco: {
+              50: '#fdfbf7',
+              100: '#f7f1e5',
+              200: '#eedfcb',
+              300: '#dfc3a4',
+              400: '#c68b59',
+              500: '#b0723c',
+              600: '#94582e',
+              700: '#754124',
+              800: '#5c331f',
+              900: '#3d2013',
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            serif: ['"Playfair Display"', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Canvas Confetti for Payment Celebration -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <style>
+    body {
+      background-color: #F8FAF8;
+      color: #111827;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f1f1;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    @keyframes pulse-subtle {
+
+      0%,
+      100% {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.95;
+        transform: scale(1.02);
+      }
+    }
+
+    .animate-pulse-subtle {
+      animation: pulse-subtle 3s infinite ease-in-out;
+    }
+
+    /* Device Frame Simulator Styles */
+    .device-viewport {
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .device-viewport.mode-desktop {
+      width: 100%;
+      max-width: 100%;
+    }
+
+    .device-viewport.mode-tablet {
+      width: 768px;
+      margin: 0 auto;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      border-radius: 24px;
+      border: 8px solid #1E293B;
+      overflow: hidden;
+    }
+
+    .device-viewport.mode-mobile {
+      width: 390px;
+      margin: 0 auto;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      border-radius: 36px;
+      border: 10px solid #1E293B;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .device-viewport.mode-mobile #mobile-bottom-nav {
+      display: flex !important;
+      position: sticky;
+      bottom: 0;
+      width: 100%;
+    }
+
+    .device-viewport.mode-mobile #desktop-nav-items,
+    .device-viewport.mode-mobile #desktop-quick-cta {
+      display: none !important;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+
+      #invoice-modal-content,
+      #invoice-modal-content * {
+        visibility: visible;
+      }
+
+      #invoice-modal-content {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col bg-[#F8FAF8]">
+
+  <!-- TOP BAR: DEVICE VIEWPORT SWITCHER & NOTIFICATION TICKER -->
+  <header class="bg-brand-950 text-white text-xs border-b border-brand-800 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-3">
+
+      <!-- Market Status Indicator -->
+      <div class="flex items-center gap-2">
+        <span
+          class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-medium">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          Bursa Tembakau Aktif
+        </span>
+        <span class="text-emerald-100/70 hidden sm:inline">Harga Resmi diperbarui <strong id="live-date-header"
+            class="text-white">Hari ini</strong></span>
+      </div>
+
+      <!-- Device Frame Mode Switcher (Cool Interactive Figma Preview Feature) -->
+      <div class="flex items-center bg-brand-900/80 rounded-lg p-0.5 border border-brand-800 text-[11px]">
+        <span class="text-emerald-200/60 px-2 hidden md:inline font-semibold">Tampilan:</span>
+        <button onclick="setDeviceMode('desktop')" id="btn-mode-desktop"
+          class="px-2.5 py-1 rounded font-medium flex items-center gap-1.5 bg-brand-800 text-white shadow-sm transition">
+          <i data-lucide="monitor" class="w-3.5 h-3.5"></i> Desktop (1280px)
+        </button>
+        <button onclick="setDeviceMode('tablet')" id="btn-mode-tablet"
+          class="px-2.5 py-1 rounded font-medium flex items-center gap-1.5 text-emerald-200 hover:text-white transition">
+          <i data-lucide="tablet" class="w-3.5 h-3.5"></i> Tablet (768px)
+        </button>
+        <button onclick="setDeviceMode('mobile')" id="btn-mode-mobile"
+          class="px-2.5 py-1 rounded font-medium flex items-center gap-1.5 text-emerald-200 hover:text-white transition">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Mobile (390px)
+        </button>
+      </div>
+
+      <!-- User Profile Badge & Quick Notification Bell -->
+      <div class="flex items-center gap-3">
+        <!-- Notification Dropdown Toggle -->
+        <div class="relative">
+          <button onclick="toggleNotifications()"
+            class="relative p-1.5 text-emerald-100 hover:text-white hover:bg-brand-900 rounded-full transition">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="unread-badge"
+              class="absolute -top-0.5 -right-0.5 w-4 h-4 bg-amber-500 text-white font-bold text-[9px] rounded-full flex items-center justify-center">2</span>
+          </button>
+
+          <!-- Notification Dropdown Panel -->
+          <div id="notifications-panel"
+            class="hidden absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-2xl border border-gray-100 text-gray-800 z-50 overflow-hidden">
+            <div class="p-3 bg-brand-900 text-white flex items-center justify-between">
+              <span class="font-bold text-xs flex items-center gap-1.5">
+                <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-emerald-400"></i> Notifikasi Sistem
+              </span>
+              <button onclick="markAllNotificationsRead()" class="text-[10px] text-emerald-200 hover:underline">Tandai
+                Dibaca</button>
+            </div>
+            <div id="notifications-list"
+              class="max-h-72 overflow-y-auto custom-scrollbar divide-y divide-gray-100 text-xs">
+              <!-- Loaded dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- User Company Pill -->
+        <div class="flex items-center gap-2 pl-2 border-l border-brand-800">
+          <div
+            class="w-6 h-6 rounded-full bg-emerald-600 flex items-center justify-center text-white font-bold text-xs shadow-inner">
+            SM
+          </div>
+          <span class="font-semibold text-white tracking-wide">PR Sinar Mas</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WRAPPER CONTAINER (Supports Desktop, Tablet, Mobile Frames) -->
+  <div id="viewport-container" class="device-viewport mode-desktop flex-1 flex flex-col bg-white">
+
+    <!-- BRAND NAVIGATION BAR (Matching Figma Design) -->
+    <nav class="bg-brand-900 text-white shadow-md sticky top-9 z-40 border-b border-brand-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-16">
+
+          <!-- Logo & Brand Name -->
+          <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')">
+            <img src="/static/img/logo.svg" alt="TEMBAKU" class="w-10 h-10 drop-shadow-md rounded-xl">
+            <div>
+              <span class="text-xl font-extrabold tracking-wider text-white flex items-center gap-1">
+                TEMBAKU
+                <span
+                  class="text-[10px] bg-emerald-500/20 text-emerald-300 font-semibold px-2 py-0.5 rounded-full border border-emerald-400/30">ID</span>
+              </span>
+              <p class="text-[10px] text-emerald-200/80 tracking-tight -mt-0.5">Tobacco Supply & Trading Ecosystem</p>
+            </div>
+          </div>
+
+          <!-- Nav Items (Desktop / Tablet) -->
+          <div id="desktop-nav-items" class="hidden md:flex items-center space-x-1 lg:space-x-2">
+            <button onclick="switchTab('dashboard')" id="nav-dashboard"
+              class="nav-item px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 bg-brand-800 text-white transition">
+              <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Beranda
+            </button>
+            <button onclick="switchTab('catalog')" id="nav-catalog"
+              class="nav-item px-3.5 py-2 rounded-lg text-sm font-medium flex items-center gap-2 text-emerald-100 hover:bg-brand-800/60 hover:text-white transition">
+              <i data-lucide="store" class="w-4 h-4"></i> Katalog Tembakau
+            </button>
+            <button onclick="switchTab('order-form')" id="nav-order-form"
+              class="nav-item px-3.5 py-2 rounded-lg text-sm font-medium flex items-center gap-2 text-emerald-100 hover:bg-brand-800/60 hover:text-white transition">
+              <i data-lucide="file-plus-2" class="w-4 h-4"></i> Buat Pesanan
+            </button>
+            <button onclick="switchTab('orders')" id="nav-orders"
+              class="nav-item px-3.5 py-2 rounded-lg text-sm font-medium flex items-center gap-2 text-emerald-100 hover:bg-brand-800/60 hover:text-white transition">
+              <i data-lucide="truck" class="w-4 h-4"></i> Riwayat & Lacak
+            </button>
+            <button onclick="switchTab('admin')" id="nav-admin"
+              class="nav-item px-3.5 py-2 rounded-lg text-sm font-medium flex items-center gap-2 text-amber-300 hover:bg-brand-800/60 transition">
+              <i data-lucide="shield-check" class="w-4 h-4"></i> Panel Pengepul
+            </button>
+          </div>
+
+          <!-- Quick Action CTA: Buat Pesanan Baru -->
+          <div id="desktop-quick-cta" class="flex items-center gap-2">
+            <button onclick="openNewOrderModal()"
+              class="hidden sm:inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2.5 rounded-lg shadow-sm hover:shadow transition transform active:scale-95">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>+ Buat Pesanan</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- CONTENT BODY CONTAINER -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 pb-24 sm:pb-8 space-y-8">
+
+      <!-- ========================================== -->
+      <!-- TAB 1: BERANDA / DASHBOARD (Figma Screen 1) -->
+      <!-- ========================================== -->
+      <section id="tab-dashboard" class="tab-content space-y-6">
+
+        <!-- Welcome Hero Banner -->
+        <div
+          class="bg-gradient-to-r from-brand-900 via-brand-800 to-brand-900 rounded-2xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
+          <div class="absolute -right-8 -bottom-8 opacity-10 pointer-events-none">
+            <img src="/static/img/logo.svg" class="w-80 h-80" alt="">
+          </div>
+          <div class="relative z-10 max-w-3xl">
+            <div
+              class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold mb-3 border border-emerald-500/30">
+              <i data-lucide="badge-check" class="w-3.5 h-3.5"></i>
+              Akun Terverifikasi Pengepul & Pabrik Nasional
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-2">
+              Selamat datang, <span class="text-emerald-300">PR Sinar Mas</span> 👏
+            </h1>
+            <p class="text-emerald-100/90 text-sm sm:text-base leading-relaxed">
+              Pantau harga tembakau terkini, kelola pengadaan bahan baku sigaret secara langsung dari petani & koperasi
+              pengepul terpercaya dengan garansi kualitas mutu terstandar.
+            </p>
+          </div>
+        </div>
+
+        <!-- Top Metric Stats Cards (Desktop: 12 Pesanan Aktif, Rp 432 Jt Transaksi, 5 Truk Pengiriman) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Stat 1: Pesanan Aktif -->
+          <div onclick="switchTab('orders')"
+            class="bg-white rounded-xl p-5 border border-gray-100 shadow-sm flex items-center justify-between hover:shadow-md hover:border-emerald-400 transition cursor-pointer group"
+            title="Klik untuk melihat semua pesanan">
+            <div>
+              <p
+                class="text-xs font-semibold text-gray-500 uppercase tracking-wider group-hover:text-emerald-700 transition">
+                Pesanan Aktif</p>
+              <h3 id="stat-active-orders" class="text-2xl sm:text-3xl font-extrabold text-brand-900 mt-1">12</h3>
+              <p id="stat-active-sub" class="text-[11px] text-emerald-600 font-medium mt-1 flex items-center gap-1">
+                <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Termasuk pesanan diproses
+              </p>
+            </div>
+            <div
+              class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition">
+              <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+            </div>
+          </div>
+
+          <!-- Stat 2: Total Pengeluaran / Transaksi -->
+          <div onclick="switchTab('orders')"
+            class="bg-white rounded-xl p-5 border border-gray-100 shadow-sm flex items-center justify-between hover:shadow-md hover:border-amber-400 transition cursor-pointer group"
+            title="Klik untuk melihat riwayat transaksi">
+            <div>
+              <p
+                class="text-xs font-semibold text-gray-500 uppercase tracking-wider group-hover:text-amber-700 transition">
+                Total Transaksi</p>
+              <h3 id="stat-total-revenue" class="text-2xl sm:text-3xl font-extrabold text-brand-900 mt-1">Rp 432 Jt</h3>
+              <p class="text-[11px] text-emerald-600 font-medium mt-1 flex items-center gap-1">
+                <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Terverifikasi lunas
+              </p>
+            </div>
+            <div
+              class="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center group-hover:bg-amber-600 group-hover:text-white transition">
+              <i data-lucide="wallet" class="w-6 h-6"></i>
+            </div>
+          </div>
+
+          <!-- Stat 3: Truk Kargo Dalam Pengiriman -->
+          <div onclick="filterOrdersFromKpi('DALAM_PENGIRIMAN')"
+            class="bg-white rounded-xl p-5 border border-gray-100 shadow-sm flex items-center justify-between hover:shadow-md hover:border-indigo-400 transition cursor-pointer group"
+            title="Klik untuk melacak truk pengiriman">
+            <div>
+              <p
+                class="text-xs font-semibold text-gray-500 uppercase tracking-wider group-hover:text-indigo-700 transition">
+                Dalam Pengiriman</p>
+              <h3 id="stat-shipping-count" class="text-2xl sm:text-3xl font-extrabold text-brand-900 mt-1">5</h3>
+              <p class="text-[11px] text-indigo-600 font-medium mt-1 flex items-center gap-1">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Jalur distribusi Pantura & Tol
+              </p>
+            </div>
+            <div
+              class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition">
+              <i data-lucide="truck" class="w-6 h-6"></i>
+            </div>
+          </div>
+
+          <!-- Stat 4: Total Stok Tembakau Tersedia -->
+          <div onclick="switchTab('catalog')"
+            class="bg-white rounded-xl p-5 border border-gray-100 shadow-sm flex items-center justify-between hover:shadow-md hover:border-brand-400 transition cursor-pointer group"
+            title="Klik untuk membuka katalog stok">
+            <div>
+              <p
+                class="text-xs font-semibold text-gray-500 uppercase tracking-wider group-hover:text-brand-800 transition">
+                Stok Tembakau Mitra</p>
+              <h3 id="stat-total-stock" class="text-2xl sm:text-3xl font-extrabold text-brand-900 mt-1">11.450 kg</h3>
+              <p id="stat-stock-sub" class="text-[11px] text-gray-500 font-medium mt-1 flex items-center gap-1">
+                <i data-lucide="archive" class="w-3.5 h-3.5"></i> Siap kirim dari 6 sentra
+              </p>
+            </div>
+            <div
+              class="w-12 h-12 rounded-xl bg-brand-50 text-brand-800 flex items-center justify-center group-hover:bg-brand-800 group-hover:text-white transition">
+              <i data-lucide="layers" class="w-6 h-6"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- HARGA PASAR TEMBAKU HARI INI (Ticker banner from Figma) -->
+        <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-2xl p-5 shadow-sm">
+          <div
+            class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-amber-200/60 gap-2">
+            <div class="flex items-center gap-2">
+              <span class="p-1.5 rounded-lg bg-amber-600 text-white">
+                <i data-lucide="line-chart" class="w-4 h-4"></i>
+              </span>
+              <div>
+                <h3 class="font-bold text-gray-900 text-sm sm:text-base">Harga Resmi Pasar Tembakau Hari Ini</h3>
+                <p class="text-xs text-gray-600">Standar harga lelang dan transaksi langsung gudang per kg</p>
+              </div>
+            </div>
+            <div class="text-xs font-semibold text-amber-800 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              Pembaruan Terakhir: <span id="price-last-updated" class="font-mono">Hari ini 08:30 WIB</span>
+            </div>
+          </div>
+
+          <!-- Price Ticker Cards -->
+          <div id="market-prices-container" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-4">
+            <!-- Dynamically populated from /api/market-prices -->
+          </div>
+        </div>
+
+        <!-- PESANAN AKTIF TABLE & RECENT NOTIFICATIONS (Figma layout) -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+          <!-- Left 2 Cols: Pesanan Aktif Table -->
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="font-extrabold text-brand-900 text-lg flex items-center gap-2">
+                  <i data-lucide="clipboard-list" class="w-5 h-5 text-emerald-700"></i>
+                  Pesanan Aktif
+                </h3>
+                <p class="text-xs text-gray-500">Daftar transaksi pengadaan tembakau pabrik</p>
+              </div>
+
+              <!-- Table Filter Status -->
+              <div class="flex items-center gap-2">
+                <select id="dashboard-filter-status" onchange="loadDashboardOrders()"
+                  class="text-xs bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5 font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="SEMUA">Semua Status</option>
+                  <option value="DIPROSES">Diproses</option>
+                  <option value="MENUNGGU">Menunggu</option>
+                  <option value="DIKONFIRMASI">Dikonfirmasi</option>
+                  <option value="DALAM_PENGIRIMAN">Dalam Pengiriman</option>
+                  <option value="SELESAI">Selesai</option>
+                  <option value="DIBATALKAN">Dibatalkan</option>
+                </select>
+                <button onclick="switchTab('orders')"
+                  class="text-xs text-emerald-700 hover:text-emerald-800 font-semibold flex items-center gap-1 hover:underline">
+                  Lihat Semua <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Table Responsive Wrapper -->
+            <div class="overflow-x-auto custom-scrollbar">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-gray-50 text-gray-600 font-semibold uppercase tracking-wider border-y border-gray-100">
+                  <tr>
+                    <th class="py-3 px-3">Produk</th>
+                    <th class="py-3 px-3">Pengepul / Pembeli</th>
+                    <th class="py-3 px-3">Jumlah</th>
+                    <th class="py-3 px-3">Total</th>
+                    <th class="py-3 px-3">Status</th>
+                    <th class="py-3 px-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-orders-table" class="divide-y divide-gray-100">
+                  <!-- Loaded dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Right Col: Quick Catalog & Activity Feed -->
+          <div class="space-y-6">
+
+            <!-- Quick Catalog Shortcuts -->
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h4 class="font-bold text-gray-900 text-sm flex items-center gap-2">
+                  <i data-lucide="sparkles" class="w-4 h-4 text-amber-600"></i> Katalog Cepat
+                </h4>
+                <button onclick="switchTab('catalog')" class="text-xs text-emerald-700 font-medium hover:underline">Buka
+                  Semua</button>
+              </div>
+              <div id="quick-catalog-list" class="space-y-2.5">
+                <!-- Loaded dynamically -->
+              </div>
+            </div>
+
+            <!-- Notifikasi & Aktivitas Terbaru -->
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h4 class="font-bold text-gray-900 text-sm flex items-center gap-2">
+                  <i data-lucide="bell" class="w-4 h-4 text-emerald-700"></i> Aktivitas Terkini
+                </h4>
+                <span class="text-[10px] text-gray-500">Live stream</span>
+              </div>
+              <div id="quick-notifications-list" class="space-y-3 text-xs">
+                <!-- Dynamically populated -->
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 2: KATALOG TEMBAKU (Figma Screen 2)   -->
+      <!-- ========================================== -->
+      <section id="tab-catalog" class="tab-content hidden space-y-6">
+
+        <!-- Header & Search Controls -->
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-brand-900">Katalog Tembakau Pilihan</h2>
+              <p class="text-xs sm:text-sm text-gray-500">Komoditas tembakau berkualitas tinggi langsung dari sentra
+                panen nusantara</p>
+            </div>
+
+            <!-- Search Input -->
+            <div class="relative w-full sm:w-80">
+              <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="catalog-search" oninput="filterCatalog()"
+                placeholder="Cari varietas, asal, atau grade..."
+                class="w-full pl-9 pr-4 py-2.5 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition">
+            </div>
+          </div>
+
+          <!-- Variety Tabs Filter -->
+          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
+            <span class="text-xs font-semibold text-gray-500 mr-1">Varietas:</span>
+            <button onclick="setVarietyFilter('Semua')"
+              class="filter-variety px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-900 text-white transition"
+              data-variety="Semua">Semua</button>
+            <button onclick="setVarietyFilter('Virginia')"
+              class="filter-variety px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 transition"
+              data-variety="Virginia">Virginia</button>
+            <button onclick="setVarietyFilter('Madura')"
+              class="filter-variety px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 transition"
+              data-variety="Madura">Madura</button>
+            <button onclick="setVarietyFilter('Jawa')"
+              class="filter-variety px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 transition"
+              data-variety="Jawa">Jawa</button>
+            <button onclick="setVarietyFilter('Temanggung')"
+              class="filter-variety px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 transition"
+              data-variety="Temanggung">Temanggung</button>
+            <button onclick="setVarietyFilter('Kasturi')"
+              class="filter-variety px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 transition"
+              data-variety="Kasturi">Kasturi</button>
+
+            <!-- Grade Filter & Sort -->
+            <div class="ml-auto flex items-center gap-2">
+              <select id="catalog-grade-filter" onchange="filterCatalog()"
+                class="text-xs bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5 font-medium text-gray-700">
+                <option value="Semua">Semua Grade</option>
+                <option value="Grade A">Grade A</option>
+                <option value="Grade B">Grade B</option>
+                <option value="Grade Super">Grade Super</option>
+              </select>
+
+              <select id="catalog-sort" onchange="filterCatalog()"
+                class="text-xs bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5 font-medium text-gray-700">
+                <option value="popular">Terpopuler</option>
+                <option value="price_asc">Harga Terendah</option>
+                <option value="price_desc">Harga Tertinggi</option>
+                <option value="stock">Stok Terbanyak</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Product Grid Cards (Matching Figma Screen 2) -->
+        <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <!-- Dynamically populated -->
+        </div>
+
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 3: FORM BUAT PESANAN (Figma Screen 3)  -->
+      <!-- ========================================== -->
+      <section id="tab-order-form" class="tab-content hidden space-y-6">
+
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8">
+          <div class="border-b border-gray-100 pb-4 mb-6">
+            <h2 class="text-2xl font-extrabold text-brand-900 flex items-center gap-2">
+              <i data-lucide="shopping-cart" class="w-6 h-6 text-emerald-700"></i>
+              Buat Pesanan Baru
+            </h2>
+            <p class="text-xs sm:text-sm text-gray-500 mt-1">Lengkapi rincian kuantitas, jadwal pengiriman, dan alamat
+              gudang pabrik</p>
+          </div>
+
+          <!-- 2-Column Layout matching Figma Desktop -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+            <!-- Left Column: Selected Product Card (4 cols) -->
+            <div class="lg:col-span-4 space-y-4">
+              <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider">Tembakau Yang
+                Dipilih</label>
+
+              <!-- Select Tobacco Dropdown -->
+              <select id="order-product-select" onchange="onOrderProductChanged()"
+                class="w-full text-xs bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                <!-- Dynamically loaded with products -->
+              </select>
+
+              <!-- Selected Product Preview Card -->
+              <div id="selected-product-card"
+                class="bg-brand-950 text-white rounded-2xl p-5 shadow-lg border border-brand-800 space-y-4">
+                <div
+                  class="w-full h-36 rounded-xl overflow-hidden bg-brand-900 flex items-center justify-center relative">
+                  <img id="selected-product-img" src="/static/img/virginia_a.svg" alt=""
+                    class="w-full h-full object-cover">
+                  <span id="selected-product-badge"
+                    class="absolute top-2 right-2 bg-emerald-500 text-white font-bold text-[10px] px-2 py-0.5 rounded-full shadow">Terlaris</span>
+                </div>
+                <div>
+                  <h3 id="selected-product-name" class="font-extrabold text-lg text-white">Tembakau Virginia</h3>
+                  <p id="selected-product-grade" class="text-xs text-emerald-300 font-semibold">Grade A • Rajangan Halus
+                  </p>
+                  <p id="selected-product-origin" class="text-xs text-gray-300 mt-1 flex items-center gap-1">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-amber-400"></i> Bojonegoro, Jawa Timur
+                  </p>
+                </div>
+                <div class="pt-3 border-t border-brand-800 flex items-center justify-between">
+                  <div>
+                    <span class="text-[10px] text-gray-400">Harga Satuan</span>
+                    <p id="selected-product-price" class="text-lg font-black text-amber-400">Rp 85.000 <span
+                        class="text-xs font-normal text-gray-300">/kg</span></p>
+                  </div>
+                  <div class="text-right">
+                    <span class="text-[10px] text-gray-400">Stok Tersedia</span>
+                    <p id="selected-product-stock" class="text-sm font-bold text-emerald-400">2.400 kg</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Supplier Info -->
+              <div class="p-4 rounded-xl bg-gray-50 border border-gray-100 text-xs space-y-1">
+                <p class="font-bold text-gray-800 flex items-center gap-1.5">
+                  <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i> Garansi Mutu Pabrik
+                </p>
+                <p class="text-gray-500">Setiap pengiriman lolos uji organoleptik kadar air < 14% dan sertifikat
+                    karantina resmi.</p>
+              </div>
+            </div>
+
+            <!-- Right Column: Order Form Inputs & Cost Calculation (8 cols) -->
+            <div class="lg:col-span-8 space-y-6">
+
+              <!-- Form Fields -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+                <!-- Input: Kuantitas (kg) -->
+                <div>
+                  <label class="block text-xs font-bold text-gray-700 mb-1.5">
+                    Jumlah Pesanan (kg) <span class="text-red-500">*</span>
+                  </label>
+                  <div class="relative">
+                    <input type="number" id="order-qty" value="500" min="10" step="10" oninput="calculateOrderCost()"
+                      class="w-full px-3.5 py-2.5 text-sm font-bold text-gray-900 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition">
+                    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">KG</span>
+                  </div>
+                  <!-- Preset Buttons -->
+                  <div class="flex items-center gap-1.5 mt-2">
+                    <button type="button" onclick="setQtyPreset(100)"
+                      class="px-2 py-0.5 text-[11px] rounded bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium">+100
+                      kg</button>
+                    <button type="button" onclick="setQtyPreset(300)"
+                      class="px-2 py-0.5 text-[11px] rounded bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium">+300
+                      kg</button>
+                    <button type="button" onclick="setQtyPreset(500)"
+                      class="px-2 py-0.5 text-[11px] rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold">+500
+                      kg</button>
+                    <button type="button" onclick="setQtyPreset(1000)"
+                      class="px-2 py-0.5 text-[11px] rounded bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium">+1.000
+                      kg</button>
+                  </div>
+                </div>
+
+                <!-- Input: Tanggal Pengiriman -->
+                <div>
+                  <label class="block text-xs font-bold text-gray-700 mb-1.5">
+                    Tanggal Pengiriman Diharapkan <span class="text-red-500">*</span>
+                  </label>
+                  <input type="date" id="order-delivery-date"
+                    class="w-full px-3.5 py-2.5 text-xs font-semibold text-gray-800 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition">
+                  <p class="text-[10px] text-gray-400 mt-1">Estimasi pengemasan 1x24 jam sebelum keberangkatan truk</p>
+                </div>
+
+                <!-- Input: Nama PIC & Perusahaan -->
+                <div>
+                  <label class="block text-xs font-bold text-gray-700 mb-1.5">Nama Pemesan / PIC</label>
+                  <input type="text" id="order-customer-name" value="Bapak Suhartono"
+                    class="w-full px-3.5 py-2.5 text-xs text-gray-800 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-gray-700 mb-1.5">Pabrik / Perusahaan</label>
+                  <input type="text" id="order-company" value="PR Sinar Mas"
+                    class="w-full px-3.5 py-2.5 text-xs font-semibold text-gray-800 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition">
+                </div>
+
+                <!-- Input: Alamat Lengkap Pengiriman -->
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-bold text-gray-700 mb-1.5">
+                    Alamat Lengkap Gudang Penerima <span class="text-red-500">*</span>
+                  </label>
+                  <textarea id="order-address" rows="2"
+                    class="w-full px-3.5 py-2 text-xs text-gray-800 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600">Jl. Industri No. 12, Kompleks Pergudangan Rungkut, Surabaya, Jawa Timur 60293</textarea>
+                </div>
+
+                <!-- Input: Catatan Tambahan -->
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-bold text-gray-700 mb-1.5">Catatan Tambahan (Opsional)</label>
+                  <input type="text" id="order-notes"
+                    placeholder="Contoh: Kemasan karung goni ganda, kirim saat jam kerja pagi"
+                    class="w-full px-3.5 py-2 text-xs text-gray-800 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                </div>
+
+              </div>
+
+              <!-- Live Cost Summary Box (Matching Figma right card) -->
+              <div class="bg-gray-50 rounded-2xl p-5 border border-gray-200 space-y-3">
+                <h4 class="font-bold text-gray-900 text-sm">Ringkasan Biaya Pemesanan</h4>
+
+                <div class="space-y-2 text-xs text-gray-600">
+                  <div class="flex justify-between">
+                    <span>Produk: <strong id="cost-product-title" class="text-gray-800">Virginia Grade A</strong></span>
+                    <span id="cost-qty-label" class="font-mono">500 kg × Rp 85.000</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span>Subtotal Bahan Baku</span>
+                    <span id="cost-subtotal" class="font-bold font-mono text-gray-900">Rp 42.500.000</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span>Biaya Kargo / Truk Ekspedisi</span>
+                    <span id="cost-shipping" class="font-bold font-mono text-gray-900">Rp 500.000</span>
+                  </div>
+                  <div class="flex justify-between text-emerald-700">
+                    <span>Asuransi Kargo Tembakau</span>
+                    <span class="font-bold">GRATIS</span>
+                  </div>
+                  <div class="pt-3 border-t border-gray-200 flex justify-between items-baseline">
+                    <span class="text-sm font-extrabold text-brand-900">Total Pembayaran</span>
+                    <span id="cost-total" class="text-xl sm:text-2xl font-black text-brand-900 font-mono">Rp
+                      43.000.000</span>
+                  </div>
+                </div>
+
+                <!-- Submit CTA Buttons -->
+                <div class="pt-4 flex flex-col sm:flex-row items-center gap-3">
+                  <button type="button" onclick="proceedToPayment()"
+                    class="w-full sm:flex-1 py-3 px-6 bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-sm rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 transform active:scale-95">
+                    <i data-lucide="credit-card" class="w-4 h-4"></i>
+                    Lanjut ke Pembayaran QRIS / Bank
+                  </button>
+                  <button type="button" onclick="switchTab('catalog')"
+                    class="w-full sm:w-auto py-3 px-5 bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 font-semibold text-xs rounded-xl transition">
+                    Batal
+                  </button>
+                </div>
+                <p class="text-[11px] text-gray-500 italic text-center sm:text-left mt-2 flex items-center gap-1.5">
+                  <i data-lucide="info" class="w-3.5 h-3.5 text-amber-600"></i>
+                  <span>Pesanan belum dicatat di database. Data baru akan resmi dicatat dan produk segera diproses
+                    setelah pembayaran diselesaikan.</span>
+                </p>
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 4: PEMBAYARAN (Figma Screen 4)         -->
+      <!-- ========================================== -->
+      <section id="tab-payment" class="tab-content hidden space-y-6">
+
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8">
+          <div
+            class="border-b border-gray-100 pb-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-extrabold text-brand-900 flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-6 h-6 text-emerald-700"></i>
+                Konfirmasi & Pembayaran
+              </h2>
+              <p class="text-xs sm:text-sm text-gray-500 mt-1">Pembayaran otomatis terverifikasi secara instan dengan
+                gateway resmi</p>
+            </div>
+            <!-- Current Selected Order Badge -->
+            <div id="payment-order-pill"
+              class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gray-100 text-gray-800 text-xs font-mono font-bold">
+              ID Pesanan: <span id="payment-order-id" class="text-emerald-700">TBK-202410-001</span>
+            </div>
+          </div>
+
+          <!-- Real-Time Order & Database Recording Status Banner -->
+          <div id="payment-status-banner"
+            class="mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-3 shadow-sm">
+            <div class="p-1.5 rounded-xl bg-amber-200/80 text-amber-900 mt-0.5"><i data-lucide="alert-circle"
+                class="w-4 h-4"></i></div>
+            <div class="flex-1">
+              <strong class="font-bold text-xs sm:text-sm block text-amber-950">Status: Menunggu Pembayaran (Belum
+                Dicatat di Database)</strong>
+              <span class="text-amber-800 leading-relaxed block mt-0.5">Produk belum dipesan dan belum masuk ke
+                database. Silakan selesaikan pembayaran QRIS atau Transfer Bank di bawah ini. Setelah pembayaran
+                diverifikasi masuk, transaksi otomatis dicatat ke database dan produk segera diproses pengepul.</span>
+            </div>
+          </div>
+
+          <div id="payment-success-banner"
+            class="hidden mb-6 p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-500 text-xs text-emerald-950 flex items-start gap-3 shadow-md">
+            <div class="p-1.5 rounded-xl bg-emerald-600 text-white mt-0.5"><i data-lucide="check-check"
+                class="w-5 h-5"></i></div>
+            <div class="flex-1">
+              <strong class="font-extrabold text-sm sm:text-base block text-emerald-900">Pembayaran Berhasil! Produk
+                Segera Diproses & Telah Masuk ke Data</strong>
+              <span class="text-emerald-800 font-medium leading-relaxed block mt-0.5">
+                Dana pembayaran telah resmi terverifikasi dan masuk ke rekening pengepul. Seluruh rincian pesanan telah
+                resmi dicatat ke database sistem dengan ID: <strong id="success-order-id"
+                  class="font-mono text-emerald-950 underline"></strong>. Gudang pengepul sedang menyiapkan penimbangan
+                dan pemuatan kargo.
+              </span>
+            </div>
+          </div>
+
+          <!-- 2-Column Payment Gateway Layout matching Figma -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+            <!-- Left 7 cols: Payment Method Selector -->
+            <div class="lg:col-span-7 space-y-5">
+              <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider">Pilih Metode
+                Pembayaran</label>
+
+              <!-- Payment Tabs: QRIS, Transfer Bank, E-Wallet -->
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="setPaymentMethod('QRIS')" id="pay-tab-qris"
+                  class="pay-method-btn p-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 font-bold text-xs flex flex-col items-center gap-1 transition">
+                  <i data-lucide="qr-code" class="w-5 h-5 text-emerald-700"></i>
+                  <span>QRIS</span>
+                  <span class="text-[9px] font-normal text-emerald-600">Scan Instan</span>
+                </button>
+                <button onclick="setPaymentMethod('VA')" id="pay-tab-va"
+                  class="pay-method-btn p-3 rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 font-bold text-xs flex flex-col items-center gap-1 transition">
+                  <i data-lucide="landmark" class="w-5 h-5 text-gray-600"></i>
+                  <span>Transfer Bank</span>
+                  <span class="text-[9px] font-normal text-gray-400">Virtual Account</span>
+                </button>
+                <button onclick="setPaymentMethod('EWALLET')" id="pay-tab-ewallet"
+                  class="pay-method-btn p-3 rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 font-bold text-xs flex flex-col items-center gap-1 transition">
+                  <i data-lucide="smartphone" class="w-5 h-5 text-gray-600"></i>
+                  <span>E-Wallet</span>
+                  <span class="text-[9px] font-normal text-gray-400">GoPay / OVO</span>
+                </button>
+              </div>
+
+              <!-- VIEW 1: QRIS VIEW (Figma Screen 4 QRIS) -->
+              <div id="payment-view-qris" class="space-y-4">
+                <div
+                  class="p-6 bg-gradient-to-b from-gray-50 to-white rounded-2xl border border-gray-200 min-h-[450px] flex flex-col items-center justify-between text-center">
+
+                  <div class="flex flex-col items-center">
+                    <div
+                      class="w-48 max-w-full bg-white p-2 rounded-2xl shadow-md border border-gray-200 mb-3 overflow-hidden">
+                      <img src="/static/img/qris_code.jpg" alt="QRIS RYDENZZ STORE"
+                        class="w-full h-auto rounded-xl object-contain">
+                    </div>
+
+                    <div class="space-y-1">
+                      <p class="text-xs font-bold text-gray-800">RYDENZZ STORE, DIGITAL ONLINE (NMID: ID1025451274399)</p>
+                      <p class="text-[11px] text-gray-500">Scan QRIS menggunakan BCA Mobile, Livin' Mandiri, BRImo, BNI,
+                        GoPay, OVO, Dana, ShopeePay</p>
+                    </div>
+
+                    <!-- Countdown Expiry Timer -->
+                    <div
+                      class="mt-3 px-4 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold flex items-center gap-2">
+                      <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-600"></i>
+                      Batas Waktu Bayar: <span id="qris-timer" class="font-mono font-bold">14:59</span>
+                    </div>
+                  </div>
+
+                  <!-- Frictionless Simulator Button -->
+                  <button onclick="simulateSuccessfulPayment()"
+                    class="w-full mt-4 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2">
+                    <i data-lucide="check-check" class="w-4 h-4"></i>
+                    Simulasikan Pembayaran Berhasil (Test Instant)
+                  </button>
+                </div>
+              </div>
+
+              <!-- VIEW 2: VIRTUAL ACCOUNT VIEW -->
+              <div id="payment-view-va" class="hidden space-y-4">
+                <div class="p-6 bg-gradient-to-b from-gray-50 to-white rounded-2xl border border-gray-200 min-h-[450px] flex flex-col justify-between space-y-4">
+                  <div class="space-y-4">
+                    <p class="text-xs font-bold text-gray-700">Pilih Bank Virtual Account (Semua Bank):</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                      <button type="button" onclick="selectBank('BCA')"
+                        class="bank-pill p-2 rounded-xl border-2 border-emerald-600 bg-white text-xs font-bold text-emerald-800 transition">BCA</button>
+                      <button type="button" onclick="selectBank('Mandiri')"
+                        class="bank-pill p-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50 transition">Mandiri</button>
+                      <button type="button" onclick="selectBank('BRI')"
+                        class="bank-pill p-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50 transition">BRI</button>
+                      <button type="button" onclick="selectBank('BNI')"
+                        class="bank-pill p-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50 transition">BNI</button>
+                      <button type="button" onclick="selectBank('BSI')"
+                        class="bank-pill p-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50 transition">BSI</button>
+                      <button type="button" onclick="selectBank('Permata')"
+                        class="bank-pill p-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50 transition">Permata</button>
+                      <button type="button" onclick="selectBank('CIMB Niaga')"
+                        class="bank-pill p-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50 transition">CIMB Niaga</button>
+                      <button type="button" onclick="selectBank('Danamon')"
+                        class="bank-pill p-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50 transition">Danamon</button>
+                      <button type="button" onclick="selectBank('BTN')"
+                        class="bank-pill p-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50 transition">BTN</button>
+                      <button type="button" onclick="selectBank('BNC')"
+                        class="bank-pill p-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50 transition">BNC</button>
+                    </div>
+
+                    <!-- VA Number Display Box -->
+                    <div class="bg-white p-4 rounded-xl border border-gray-200 flex items-center justify-between gap-2">
+                      <div>
+                        <span class="text-[10px] text-gray-400 font-semibold" id="va-bank-label">Nomor Virtual Account
+                          BCA</span>
+                        <p id="va-number" class="text-lg font-mono font-extrabold text-brand-900 tracking-wider">8029 9821
+                          0039 1284</p>
+                      </div>
+                      <button type="button" onclick="copyToClipboard(document.getElementById('va-number').innerText.replace(/\s/g, ''), 'Nomor VA disalin!')"
+                        class="px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition flex items-center gap-1 flex-shrink-0">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin
+                      </button>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-100 text-[11px] text-emerald-800">
+                      <p class="font-bold mb-0.5">Petunjuk Transfer Virtual Account:</p>
+                      <p>Transfer tepat sesuai total tagihan melalui m-Banking, ATM, atau Internet Banking bank pilihan Anda. Verifikasi berlangsung otomatis.</p>
+                    </div>
+                  </div>
+
+                  <!-- Action -->
+                  <button onclick="simulateSuccessfulPayment()"
+                    class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2">
+                    <i data-lucide="check-check" class="w-4 h-4"></i>
+                    Saya Sudah Transfer Melalui VA
+                  </button>
+                </div>
+              </div>
+
+              <!-- VIEW 3: E-WALLET VIEW -->
+              <div id="payment-view-ewallet" class="hidden space-y-4">
+                <div class="p-6 bg-gradient-to-b from-gray-50 to-white rounded-2xl border border-gray-200 min-h-[450px] flex flex-col justify-between space-y-3">
+                  <div class="space-y-2.5">
+                    <p class="text-xs font-bold text-gray-700">Pilih Dompet Digital (E-Wallet):</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div onclick="confirmTabEwallet('DANA')" class="cursor-pointer p-3 bg-white rounded-xl border border-blue-200 hover:border-blue-500 hover:bg-blue-50/50 flex items-center justify-between gap-2 transition">
+                        <div class="flex items-center gap-2.5">
+                          <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-black text-[10px] flex items-center justify-center">DANA</div>
+                          <div>
+                            <p class="text-xs font-bold text-gray-800">DANA</p>
+                            <p class="text-[10px] text-gray-400 font-mono">0812-3456-7890</p>
+                          </div>
+                        </div>
+                        <span class="text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-1 rounded-lg">Pilih</span>
+                      </div>
+
+                      <div onclick="confirmTabEwallet('OVO')" class="cursor-pointer p-3 bg-white rounded-xl border border-purple-200 hover:border-purple-500 hover:bg-purple-50/50 flex items-center justify-between gap-2 transition">
+                        <div class="flex items-center gap-2.5">
+                          <div class="w-9 h-9 rounded-xl bg-purple-700 text-white font-black text-[10px] flex items-center justify-center">OVO</div>
+                          <div>
+                            <p class="text-xs font-bold text-gray-800">OVO</p>
+                            <p class="text-[10px] text-gray-400 font-mono">0812-3456-7890</p>
+                          </div>
+                        </div>
+                        <span class="text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-1 rounded-lg">Pilih</span>
+                      </div>
+
+                      <div onclick="confirmTabEwallet('GoPay')" class="cursor-pointer p-3 bg-white rounded-xl border border-emerald-200 hover:border-emerald-500 hover:bg-emerald-50/50 flex items-center justify-between gap-2 transition">
+                        <div class="flex items-center gap-2.5">
+                          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white font-black text-[10px] flex items-center justify-center">GPay</div>
+                          <div>
+                            <p class="text-xs font-bold text-gray-800">GoPay</p>
+                            <p class="text-[10px] text-gray-400 font-mono">0812-3456-7890</p>
+                          </div>
+                        </div>
+                        <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-1 rounded-lg">Pilih</span>
+                      </div>
+
+                      <div onclick="confirmTabEwallet('SeaBank')" class="cursor-pointer p-3 bg-white rounded-xl border border-cyan-200 hover:border-cyan-500 hover:bg-cyan-50/50 flex items-center justify-between gap-2 transition">
+                        <div class="flex items-center gap-2.5">
+                          <div class="w-9 h-9 rounded-xl bg-cyan-600 text-white font-black text-[10px] flex items-center justify-center">SEA</div>
+                          <div>
+                            <p class="text-xs font-bold text-gray-800">SeaBank</p>
+                            <p class="text-[10px] text-gray-400 font-mono">0812-3456-7890</p>
+                          </div>
+                        </div>
+                        <span class="text-[10px] font-bold text-cyan-700 bg-cyan-100 px-2 py-1 rounded-lg">Pilih</span>
+                      </div>
+
+                      <div onclick="confirmTabEwallet('ShopeePay')" class="cursor-pointer p-3 bg-white rounded-xl border border-orange-200 hover:border-orange-500 hover:bg-orange-50/50 flex items-center justify-between gap-2 transition sm:col-span-2">
+                        <div class="flex items-center gap-2.5">
+                          <div class="w-9 h-9 rounded-xl bg-orange-500 text-white font-black text-[10px] flex items-center justify-center">SPay</div>
+                          <div>
+                            <p class="text-xs font-bold text-gray-800">ShopeePay</p>
+                            <p class="text-[10px] text-gray-400 font-mono">0812-3456-7890</p>
+                          </div>
+                        </div>
+                        <span class="text-[10px] font-bold text-orange-700 bg-orange-100 px-2 py-1 rounded-lg">Pilih</span>
+                      </div>
+                    </div>
+                  </div>
+                  <button onclick="simulateSuccessfulPayment()"
+                    class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2">
+                    <i data-lucide="check-check" class="w-4 h-4"></i>
+                    Lanjutkan Pembayaran E-Wallet
+                  </button>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Right 5 cols: Order Detail & Status Tracker (Figma layout) -->
+            <div class="lg:col-span-5 space-y-4">
+              <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider">Rincian Transaksi</label>
+
+              <div class="bg-gray-50 rounded-2xl p-5 border border-gray-200 space-y-4">
+
+                <!-- Tobacco Item Info -->
+                <div class="flex items-center gap-3 pb-3 border-b border-gray-200">
+                  <img id="pay-detail-img" src="/static/img/virginia_a.svg"
+                    class="w-14 h-14 rounded-xl object-cover bg-brand-900 p-1" alt="">
+                  <div>
+                    <h4 id="pay-detail-product" class="font-extrabold text-brand-900 text-sm">Tembakau Virginia Grade A
+                    </h4>
+                    <p id="pay-detail-qty" class="text-xs text-gray-600">500 kg @ Rp 85.000/kg</p>
+                    <p id="pay-detail-supplier" class="text-[11px] text-emerald-700 font-medium">Koperasi Tani Makmur
+                      Sejahtera</p>
+                  </div>
+                </div>
+
+                <!-- Price Breakdown -->
+                <div class="space-y-2 text-xs">
+                  <div class="flex justify-between text-gray-600">
+                    <span>Subtotal Produk</span>
+                    <span id="pay-detail-subtotal" class="font-mono font-semibold text-gray-900">Rp 42.500.000</span>
+                  </div>
+                  <div class="flex justify-between text-gray-600">
+                    <span>Biaya Pengiriman Truk</span>
+                    <span id="pay-detail-shipping" class="font-mono font-semibold text-gray-900">Rp 500.000</span>
+                  </div>
+                  <div class="flex justify-between text-gray-600">
+                    <span>Kode Unik / Diskon</span>
+                    <span class="font-mono font-semibold text-emerald-600">Rp 0</span>
+                  </div>
+                  <div class="pt-2 border-t border-gray-200 flex justify-between items-baseline">
+                    <span class="font-extrabold text-gray-900 text-sm">Total Tagihan</span>
+                    <span id="pay-detail-total" class="text-xl font-black text-brand-900 font-mono">Rp 43.000.000</span>
+                  </div>
+                </div>
+
+                <!-- Order Status Stepper -->
+                <div class="pt-3 border-t border-gray-200 space-y-2">
+                  <p class="text-xs font-bold text-gray-700">Status Alur Pesanan:</p>
+                  <div class="space-y-2 text-[11px]">
+                    <div class="flex items-center gap-2">
+                      <span id="step-dot-1"
+                        class="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-[9px]">✓</span>
+                      <span class="font-semibold text-gray-800">Pesanan Dibuat</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span id="step-dot-2"
+                        class="w-4 h-4 rounded-full bg-amber-500 text-white flex items-center justify-center font-bold text-[9px] animate-pulse">•</span>
+                      <span id="step-label-2" class="font-semibold text-amber-800">Menunggu Pembayaran</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-gray-400">
+                      <span id="step-dot-3"
+                        class="w-4 h-4 rounded-full bg-gray-200 flex items-center justify-center text-[9px]">3</span>
+                      <span>Konfirmasi & Penimbangan Pengepul</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-gray-400">
+                      <span id="step-dot-4"
+                        class="w-4 h-4 rounded-full bg-gray-200 flex items-center justify-center text-[9px]">4</span>
+                      <span>Dalam Pengiriman Truk</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-gray-400">
+                      <span id="step-dot-5"
+                        class="w-4 h-4 rounded-full bg-gray-200 flex items-center justify-center text-[9px]">5</span>
+                      <span>Selesai Tiba di Pabrik</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Actions: Cetak Invoice & Lacak Pesanan -->
+                <div class="pt-3 flex items-center gap-2">
+                  <button onclick="openInvoiceModal()"
+                    class="flex-1 py-2 px-3 text-xs font-semibold bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 rounded-xl transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="printer" class="w-3.5 h-3.5"></i> Nota / Invoice
+                  </button>
+                  <button onclick="switchTab('orders')"
+                    class="flex-1 py-2 px-3 text-xs font-semibold bg-brand-900 hover:bg-brand-800 text-white rounded-xl transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="truck" class="w-3.5 h-3.5"></i> Lacak Pengiriman
+                  </button>
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 5: RIWAYAT & PELACAKAN (Order History) -->
+      <!-- ========================================== -->
+      <section id="tab-orders" class="tab-content hidden space-y-6">
+
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8 space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-4">
+            <div>
+              <h2 class="text-2xl font-extrabold text-brand-900 flex items-center gap-2">
+                <i data-lucide="history" class="w-6 h-6 text-emerald-700"></i>
+                Riwayat & Pelacakan Truk Tembakau
+              </h2>
+              <p class="text-xs sm:text-sm text-gray-500 mt-1">Lacak posisi truk pengiriman dan riwayat pengadaan bahan
+                baku pabrik</p>
+            </div>
+
+            <!-- Filters -->
+            <div class="flex items-center gap-2">
+              <input type="text" id="order-history-search" oninput="loadHistoryOrders()"
+                placeholder="Cari ID, pembeli, produk..."
+                class="text-xs bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+              <select id="order-history-status" onchange="loadHistoryOrders()"
+                class="text-xs bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 font-medium text-gray-700">
+                <option value="SEMUA">Semua Status</option>
+                <option value="DIPROSES">Diproses Gudang</option>
+                <option value="MENUNGGU">Menunggu</option>
+                <option value="DIKONFIRMASI">Dikonfirmasi</option>
+                <option value="DALAM_PENGIRIMAN">Dalam Pengiriman</option>
+                <option value="SELESAI">Selesai</option>
+                <option value="DIBATALKAN">Dibatalkan</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Order Cards List -->
+          <div id="order-history-list" class="space-y-4">
+            <!-- Loaded dynamically -->
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 6: PANEL ADMIN / PENGEPUL             -->
+      <!-- ========================================== -->
+      <section id="tab-admin" class="tab-content hidden space-y-6">
+
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8 space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-4">
+            <div>
+              <div
+                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold mb-1">
+                <i data-lucide="shield" class="w-3.5 h-3.5"></i> Mitra Pengepul & Pengelola Gudang
+              </div>
+              <h2 class="text-2xl font-extrabold text-brand-900">Panel Manajemen Pasokan & Pesanan</h2>
+              <p class="text-xs text-gray-500">Konfirmasi pesanan pabrik, kelola armada truk pengiriman, dan perbarui
+                harga pasar</p>
+            </div>
+
+            <!-- Export CSV Action -->
+            <div class="flex items-center gap-2">
+              <a href="/api/export/orders/csv" download
+                class="px-4 py-2 bg-emerald-700 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow transition">
+                <i data-lucide="download" class="w-4 h-4"></i> Ekspor Laporan CSV
+              </a>
+            </div>
+          </div>
+
+          <!-- 3 Sections: Order Status Management, Product Restock, & Market Price Updater -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- 1. Update Status Pesanan -->
+            <div class="p-5 bg-gray-50 rounded-2xl border border-gray-200 space-y-4">
+              <h3 class="font-bold text-gray-900 text-sm flex items-center gap-2">
+                <i data-lucide="refresh-cw" class="w-4 h-4 text-emerald-700"></i> Ubah Status Pesanan Masuk
+              </h3>
+
+              <div class="space-y-3 text-xs">
+                <div>
+                  <label class="block font-semibold text-gray-700 mb-1">Pilih Pesanan:</label>
+                  <select id="admin-order-select" onchange="onAdminOrderSelected()"
+                    class="w-full p-2.5 bg-white border border-gray-200 rounded-xl font-mono">
+                    <!-- Populated dynamically -->
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block font-semibold text-gray-700 mb-1">Status Baru:</label>
+                  <select id="admin-new-status"
+                    class="w-full p-2.5 bg-white border border-gray-200 rounded-xl font-bold text-gray-800">
+                    <option value="DIPROSES">DIPROSES (Penyiapan & Pengemasan Gudang)</option>
+                    <option value="DIKONFIRMASI">DIKONFIRMASI (Pesanan Diterima Pengepul)</option>
+                    <option value="DALAM_PENGIRIMAN">DALAM_PENGIRIMAN (Truk Meluncur ke Pabrik)</option>
+                    <option value="SELESAI">SELESAI (Diterima di Pabrik)</option>
+                    <option value="DIBATALKAN">DIBATALKAN</option>
+                  </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Nama Supir:</label>
+                    <input type="text" id="admin-driver-name" value="Pak Joko Widodo"
+                      class="w-full p-2 bg-white border border-gray-200 rounded-xl">
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Plat Nomor Truk:</label>
+                    <input type="text" id="admin-truck-plate" value="L 9283 UX"
+                      class="w-full p-2 bg-white border border-gray-200 rounded-xl">
+                  </div>
+                </div>
+
+                <button onclick="adminUpdateOrderStatus()"
+                  class="w-full py-2.5 bg-brand-900 hover:bg-brand-800 text-white font-bold rounded-xl shadow transition">
+                  Simpan Perubahan Status
+                </button>
+              </div>
+            </div>
+
+            <!-- 2. Restock Stok Tembakau Gudang -->
+            <div class="p-5 bg-gray-50 rounded-2xl border border-gray-200 space-y-4">
+              <h3 class="font-bold text-gray-900 text-sm flex items-center gap-2">
+                <i data-lucide="package-plus" class="w-4 h-4 text-brand-800"></i> Restock Pasokan Gudang
+              </h3>
+
+              <div class="space-y-3 text-xs">
+                <div>
+                  <label class="block font-semibold text-gray-700 mb-1">Pilih Produk Tembakau:</label>
+                  <select id="admin-restock-product-select"
+                    class="w-full p-2.5 bg-white border border-gray-200 rounded-xl font-medium">
+                    <!-- Populated dynamically -->
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block font-semibold text-gray-700 mb-1">Jumlah Tambahan Stok (kg):</label>
+                  <div class="relative">
+                    <input type="number" id="admin-restock-qty" value="500" min="10" step="50"
+                      class="w-full p-2.5 bg-white border border-gray-200 rounded-xl font-bold font-mono">
+                    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">KG</span>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 pt-1">
+                  <button type="button" onclick="document.getElementById('admin-restock-qty').value = 250"
+                    class="px-2 py-0.5 rounded bg-white border border-gray-200 text-gray-700 text-[10px] font-semibold">+250
+                    kg</button>
+                  <button type="button" onclick="document.getElementById('admin-restock-qty').value = 500"
+                    class="px-2 py-0.5 rounded bg-white border border-gray-200 text-gray-700 text-[10px] font-semibold">+500
+                    kg</button>
+                  <button type="button" onclick="document.getElementById('admin-restock-qty').value = 1000"
+                    class="px-2 py-0.5 rounded bg-white border border-gray-200 text-gray-700 text-[10px] font-semibold">+1.000
+                    kg</button>
+                </div>
+
+                <button onclick="adminRestockProduct()"
+                  class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-600 text-white font-bold rounded-xl shadow transition flex items-center justify-center gap-2">
+                  <i data-lucide="plus-circle" class="w-4 h-4"></i> Tambah Stok Gudang
+                </button>
+              </div>
+            </div>
+
+            <!-- 3. Update Harga Pasar Harian -->
+            <div class="p-5 bg-gray-50 rounded-2xl border border-gray-200 space-y-4">
+              <h3 class="font-bold text-gray-900 text-sm flex items-center gap-2">
+                <i data-lucide="trending-up" class="w-4 h-4 text-amber-600"></i> Update Harga Resmi Harian
+              </h3>
+
+              <div class="space-y-3 text-xs">
+                <div>
+                  <label class="block font-semibold text-gray-700 mb-1">Varietas Tembakau:</label>
+                  <select id="admin-price-variety"
+                    class="w-full p-2.5 bg-white border border-gray-200 rounded-xl font-semibold">
+                    <option value="Tembakau Virginia">Tembakau Virginia</option>
+                    <option value="Tembakau Madura">Tembakau Madura</option>
+                    <option value="Tembakau Jawa">Tembakau Jawa</option>
+                    <option value="Tembakau Srinthil">Tembakau Srinthil</option>
+                  </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Grade:</label>
+                    <select id="admin-price-grade" class="w-full p-2.5 bg-white border border-gray-200 rounded-xl">
+                      <option value="Grade A">Grade A</option>
+                      <option value="Grade B">Grade B</option>
+                      <option value="Grade Super">Grade Super</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Harga Baru (Rp/kg):</label>
+                    <input type="number" id="admin-new-price" value="86000" step="500"
+                      class="w-full p-2 bg-white border border-gray-200 rounded-xl font-bold font-mono">
+                  </div>
+                </div>
+
+                <button onclick="adminUpdateMarketPrice()"
+                  class="w-full py-2.5 bg-amber-700 hover:bg-amber-600 text-white font-bold rounded-xl shadow transition">
+                  Publikasikan Harga Resmi
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- FOOTER (Matching Figma) -->
+    <footer class="bg-brand-950 text-white border-t border-brand-900 mt-auto">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8 text-xs">
+
+          <div class="space-y-3">
+            <div class="flex items-center gap-2">
+              <img src="/static/img/logo.svg" alt="" class="w-8 h-8 rounded-lg">
+              <span class="text-base font-extrabold tracking-wider">TEMBAKU</span>
+            </div>
+            <p class="text-gray-400 leading-relaxed">
+              Platform ekosistem digital perdagangan tembakau terpercaya di Indonesia. Menghubungkan pabrikan rokok,
+              UMKM sigaret kretek, dan koperasi petani tembakau nasional secara transparan dan aman.
+            </p>
+          </div>
+
+          <div>
+            <h4 class="font-bold text-emerald-400 uppercase tracking-wider mb-3">Sentra Tembakau</h4>
+            <ul class="space-y-1.5 text-gray-300">
+              <li>Bojonegoro & Tuban (Virginia)</li>
+              <li>Madura (Pamekasan & Sumenep)</li>
+              <li>Temanggung (Sindoro-Sumbing)</li>
+              <li>Lombok & NTB (Flue-Cured)</li>
+              <li>Jember (Kasturi & Besuki)</li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 class="font-bold text-emerald-400 uppercase tracking-wider mb-3">Alur & Standar</h4>
+            <ul class="space-y-1.5 text-gray-300">
+              <li>Standar Uji Kadar Air Organoleptik</li>
+              <li>Pengiriman Kargo Ekspedisi Khusus</li>
+              <li>Verifikasi Pembayaran QRIS & Escrow</li>
+              <li>Faktur & Surat Jalan Resmi</li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 class="font-bold text-emerald-400 uppercase tracking-wider mb-3">Bantuan & Kontak</h4>
+            <ul class="space-y-1.5 text-gray-300">
+              <li class="flex items-center gap-1.5"><i data-lucide="phone" class="w-3.5 h-3.5 text-emerald-400"></i>
+                (031) 892-0192</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="mail" class="w-3.5 h-3.5 text-emerald-400"></i>
+                pengadaan@tembaku.id</li>
+              <li class="flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-400"></i>
+                Surabaya & Kudus, Indonesia</li>
+            </ul>
+          </div>
+
+        </div>
+
+        <div
+          class="pt-6 border-t border-brand-900 flex flex-col sm:flex-row items-center justify-between text-[11px] text-gray-400 gap-2">
+          <p>© 2024-2026 TEMBAKU ID. Semua Hak Cipta Dilindungi Undang-Undang.</p>
+          <p class="text-emerald-400/80">Sesuai Desain & Spesifikasi Figma (Tembaku v1.0)</p>
+        </div>
+      </div>
+    </footer>
+
+    <!-- MOBILE BOTTOM NAVIGATION BAR (Figma Mobile 390px spec) -->
+    <div id="mobile-bottom-nav"
+      class="sm:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-40 px-3 py-2 flex items-center justify-around shadow-2xl">
+      <button onclick="switchTab('dashboard')"
+        class="mobile-nav-btn flex flex-col items-center text-emerald-800 text-[10px] font-bold" data-tab="dashboard">
+        <i data-lucide="layout-dashboard" class="w-5 h-5 mb-0.5"></i>
+        <span>Beranda</span>
+      </button>
+      <button onclick="switchTab('catalog')" class="mobile-nav-btn flex flex-col items-center text-gray-500 text-[10px]"
+        data-tab="catalog">
+        <i data-lucide="store" class="w-5 h-5 mb-0.5"></i>
+        <span>Katalog</span>
+      </button>
+      <button onclick="switchTab('order-form')"
+        class="mobile-nav-btn flex flex-col items-center text-gray-500 text-[10px]" data-tab="order-form">
+        <i data-lucide="plus-circle" class="w-5 h-5 mb-0.5"></i>
+        <span>Pesan</span>
+      </button>
+      <button onclick="switchTab('orders')" class="mobile-nav-btn flex flex-col items-center text-gray-500 text-[10px]"
+        data-tab="orders">
+        <i data-lucide="truck" class="w-5 h-5 mb-0.5"></i>
+        <span>Lacak</span>
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: DETAIL PESANAN & TRACKING TRUK      -->
+  <!-- ========================================== -->
+  <div id="order-detail-modal"
+    class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div
+      class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl border border-gray-100 p-6 sm:p-8 space-y-6">
+
+      <div class="flex items-start justify-between border-b border-gray-100 pb-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="detail-modal-id" class="font-mono font-extrabold text-base text-brand-900">TBK-202410-001</span>
+            <span id="detail-modal-status-badge"></span>
+          </div>
+          <p class="text-xs text-gray-500 mt-0.5">Dipesan pada: <span id="detail-modal-date"
+              class="font-medium text-gray-700"></span></p>
+        </div>
+        <button onclick="closeOrderDetailModal()"
+          class="p-2 text-gray-400 hover:text-gray-700 rounded-full hover:bg-gray-100 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Product and Price Summary -->
+      <div
+        class="p-4 bg-gray-50 rounded-2xl border border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <img id="detail-modal-img" src="/static/img/virginia_a.svg"
+            class="w-14 h-14 rounded-xl object-cover bg-brand-950 p-1" alt="">
+          <div>
+            <h4 id="detail-modal-product" class="font-extrabold text-brand-900 text-sm">Tembakau Virginia Grade A</h4>
+            <p id="detail-modal-supplier" class="text-xs text-emerald-700 font-semibold">Koperasi Tani Makmur</p>
+            <p id="detail-modal-qty" class="text-xs text-gray-600 mt-0.5 font-mono">500 kg @ Rp 85.000/kg</p>
+          </div>
+        </div>
+        <div class="text-right sm:border-l sm:border-gray-200 sm:pl-4">
+          <span class="text-[10px] text-gray-400 font-semibold uppercase block">Total Nilai Tagihan</span>
+          <span id="detail-modal-total" class="text-lg font-black text-brand-900 font-mono">Rp 43.000.000</span>
+          <span id="detail-modal-payment-status"
+            class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">LUNAS</span>
+        </div>
+      </div>
+
+      <!-- Shipment & Driver Information -->
+      <div class="p-5 rounded-2xl bg-gradient-to-br from-gray-50 to-emerald-50/30 border border-gray-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-gray-800 flex items-center gap-1.5">
+            <i data-lucide="truck" class="w-4 h-4 text-emerald-700"></i> Informasi Armada & Pengiriman
+          </span>
+          <span id="detail-modal-location"
+            class="text-[11px] font-bold text-emerald-800 bg-emerald-100/70 px-2.5 py-0.5 rounded-full">
+            Melintasi Tol Trans Jawa
+          </span>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="space-y-1">
+          <div class="w-full bg-gray-200 h-2.5 rounded-full overflow-hidden">
+            <div id="detail-modal-progress"
+              class="bg-gradient-to-r from-emerald-600 to-brand-800 h-full rounded-full transition-all duration-500"
+              style="width: 75%"></div>
+          </div>
+          <div class="flex justify-between text-[10px] text-gray-400 font-medium pt-1">
+            <span>Gudang Asal</span>
+            <span>Penimbangan</span>
+            <span>Pemuatan</span>
+            <span>Perjalanan Truk</span>
+            <span>Gudang Pabrik</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-2 border-t border-gray-200/60">
+          <div>
+            <span class="text-gray-400 text-[10px] uppercase font-bold block">Supir Armada</span>
+            <p id="detail-modal-driver" class="font-bold text-gray-900">Pak Joko Widodo</p>
+            <p id="detail-modal-driver-phone" class="text-[11px] text-gray-500 font-mono">081399887766</p>
+          </div>
+          <div>
+            <span class="text-gray-400 text-[10px] uppercase font-bold block">Nomor Plat & Truk</span>
+            <p id="detail-modal-truck" class="font-mono font-bold text-emerald-800">L 9283 UX</p>
+            <p id="detail-modal-courier" class="text-[11px] text-gray-500">Kargo Tembakau Nusantara</p>
+          </div>
+          <div>
+            <span class="text-gray-400 text-[10px] uppercase font-bold block">Nomor Resi Pelacakan</span>
+            <p id="detail-modal-tracking" class="font-mono font-bold text-brand-900">TRK-TMB-98210</p>
+            <p class="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> GPS Online
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Delivery Destination & Customer -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+        <div class="p-3.5 bg-gray-50 rounded-xl border border-gray-100 space-y-1">
+          <span class="text-[10px] text-gray-400 uppercase font-bold block">Penerima & Pabrik</span>
+          <p id="detail-modal-customer" class="font-bold text-gray-900">PR Sinar Mas</p>
+          <p id="detail-modal-pic" class="text-gray-600">PIC: Bapak Suhartono</p>
+          <p id="detail-modal-target-date" class="text-gray-500 text-[11px]">Jadwal Terima: 28 Nov 2024</p>
+        </div>
+        <div class="p-3.5 bg-gray-50 rounded-xl border border-gray-100 space-y-1">
+          <span class="text-[10px] text-gray-400 uppercase font-bold block">Alamat Gudang Tujuan</span>
+          <p id="detail-modal-address" class="text-gray-700 leading-relaxed text-[11px]">Jl. Industri No. 12, Surabaya
+          </p>
+          <p id="detail-modal-notes" class="text-gray-500 italic text-[11px] mt-1"></p>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-col sm:flex-row items-center gap-3 pt-3 border-t border-gray-100">
+        <button id="detail-modal-btn-pay" onclick="goToPaymentFromDetail()"
+          class="w-full sm:flex-1 py-2.5 px-4 bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs rounded-xl shadow transition flex items-center justify-center gap-2">
+          <i data-lucide="credit-card" class="w-4 h-4"></i> Rincian Pembayaran
+        </button>
+        <button id="detail-modal-btn-invoice" onclick="goToInvoiceFromDetail()"
+          class="w-full sm:flex-1 py-2.5 px-4 bg-brand-900 hover:bg-brand-800 text-white font-bold text-xs rounded-xl shadow transition flex items-center justify-center gap-2">
+          <i data-lucide="printer" class="w-4 h-4"></i> Cetak Surat Jalan / Nota
+        </button>
+        <button onclick="closeOrderDetailModal()"
+          class="w-full sm:w-auto px-5 py-2.5 border border-gray-200 text-gray-700 font-semibold text-xs rounded-xl hover:bg-gray-50 transition">
+          Tutup
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: DETAIL PRODUK & CALCULATOR          -->
+  <!-- ========================================== -->
+  <div id="product-modal"
+    class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div
+      class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl border border-gray-100 p-6 sm:p-8 space-y-6">
+
+      <div class="flex items-start justify-between">
+        <div>
+          <span id="modal-badge"
+            class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Grade A</span>
+          <h3 id="modal-title" class="text-2xl font-black text-brand-900 mt-1">Tembakau Virginia</h3>
+          <p id="modal-supplier" class="text-xs text-gray-500">Pengepul: Koperasi Tani Makmur</p>
+        </div>
+        <button onclick="closeProductModal()"
+          class="p-2 text-gray-400 hover:text-gray-700 rounded-full hover:bg-gray-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="w-full h-48 rounded-2xl overflow-hidden bg-brand-950 flex items-center justify-center">
+        <img id="modal-img" src="/static/img/virginia_a.svg" alt="" class="w-full h-full object-cover">
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div class="p-3 bg-gray-50 rounded-xl">
+          <span class="text-gray-400 text-[10px] block">Harga / kg</span>
+          <span id="modal-price" class="font-extrabold text-amber-700 text-sm">Rp 85.000</span>
+        </div>
+        <div class="p-3 bg-gray-50 rounded-xl">
+          <span class="text-gray-400 text-[10px] block">Stok Tersedia</span>
+          <span id="modal-stock" class="font-bold text-emerald-700 text-sm">2.400 kg</span>
+        </div>
+        <div class="p-3 bg-gray-50 rounded-xl">
+          <span class="text-gray-400 text-[10px] block">Kadar Air</span>
+          <span id="modal-moisture" class="font-bold text-gray-800 text-sm">13.5%</span>
+        </div>
+        <div class="p-3 bg-gray-50 rounded-xl">
+          <span class="text-gray-400 text-[10px] block">Potongan</span>
+          <span id="modal-cut" class="font-bold text-gray-800 text-sm">Rajangan 0.7mm</span>
+        </div>
+      </div>
+
+      <div class="space-y-1">
+        <h4 class="text-xs font-bold text-gray-800">Deskripsi & Karakteristik Rasa</h4>
+        <p id="modal-desc" class="text-xs text-gray-600 leading-relaxed"></p>
+      </div>
+
+      <!-- Quick Interactive Price Calculator inside Modal -->
+      <div class="p-4 bg-emerald-50 rounded-2xl border border-emerald-100 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold text-emerald-900">Kalkulator Pembelian Cepat:</span>
+          <span class="text-emerald-700 font-semibold" id="modal-calc-label">500 kg = Rp 42.500.000</span>
+        </div>
+        <input type="range" id="modal-calc-slider" min="50" max="2400" step="50" value="500"
+          oninput="updateModalCalculator()" class="w-full accent-emerald-700">
+      </div>
+
+      <div class="flex items-center gap-3 pt-2">
+        <button id="modal-btn-pesan" onclick="orderFromModal()"
+          class="flex-1 py-3 bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-xs rounded-xl shadow transition flex items-center justify-center gap-2">
+          <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+          Pesan Tembakau Ini Sekarang
+        </button>
+        <button onclick="closeProductModal()"
+          class="px-5 py-3 border border-gray-200 text-gray-600 text-xs font-semibold rounded-xl hover:bg-gray-50">
+          Tutup
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: CETAK NOTA / INVOICE PEMESANAN      -->
+  <!-- ========================================== -->
+  <div id="invoice-modal"
+    class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div
+      class="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl border border-gray-100 p-6 sm:p-8 space-y-6">
+
+      <div id="invoice-modal-content" class="space-y-6">
+
+        <!-- Invoice Header -->
+        <div class="flex items-center justify-between border-b border-gray-200 pb-4">
+          <div class="flex items-center gap-2">
+            <img src="/static/img/logo.svg" alt="" class="w-9 h-9 rounded-xl">
+            <div>
+              <h3 class="font-extrabold text-base text-brand-900">TEMBAKU NUSANTARA</h3>
+              <p class="text-[10px] text-gray-500">Nota Pemesanan & Bukti Transaksi Resmi</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="text-[10px] text-gray-400 block">ID TRANSAKSI</span>
+            <span id="inv-id" class="font-mono font-bold text-xs text-brand-900">TBK-202410-001</span>
+          </div>
+        </div>
+
+        <!-- Buyer & Seller Meta -->
+        <div class="grid grid-cols-2 gap-4 text-xs">
+          <div>
+            <span class="text-[10px] text-gray-400 uppercase font-semibold">Penerima / Pabrik:</span>
+            <p id="inv-buyer" class="font-bold text-gray-900">PR Sinar Mas</p>
+            <p id="inv-pic" class="text-gray-600">Bapak Suhartono (081234567890)</p>
+            <p id="inv-address" class="text-gray-500 text-[11px] mt-1">Jl. Industri No. 12, Surabaya</p>
+          </div>
+          <div>
+            <span class="text-[10px] text-gray-400 uppercase font-semibold">Pemasok / Pengepul:</span>
+            <p id="inv-supplier" class="font-bold text-gray-900">Koperasi Tani Makmur Sejahtera</p>
+            <p class="text-gray-600">Sentra Tembakau Nusantara</p>
+            <p id="inv-payment-status" class="text-emerald-700 font-bold text-[11px] mt-1">Status: LUNAS (QRIS)</p>
+          </div>
+        </div>
+
+        <!-- Invoice Table -->
+        <table class="w-full text-xs text-left">
+          <thead class="bg-gray-50 text-gray-600 border-y border-gray-200">
+            <tr>
+              <th class="py-2 px-2">Komoditas</th>
+              <th class="py-2 px-2 text-center">Jumlah</th>
+              <th class="py-2 px-2 text-right">Harga / kg</th>
+              <th class="py-2 px-2 text-right">Total</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <tr>
+              <td class="py-2.5 px-2">
+                <span id="inv-product" class="font-bold text-gray-900">Tembakau Virginia</span>
+                <span id="inv-grade" class="block text-[10px] text-gray-500">Grade A Rajangan</span>
+              </td>
+              <td id="inv-qty" class="py-2.5 px-2 text-center font-mono">500 kg</td>
+              <td id="inv-rate" class="py-2.5 px-2 text-right font-mono">Rp 85.000</td>
+              <td id="inv-subtotal" class="py-2.5 px-2 text-right font-bold font-mono">Rp 42.500.000</td>
+            </tr>
+          </tbody>
+          <tfoot class="border-t border-gray-200 font-semibold">
+            <tr>
+              <td colspan="3" class="py-2 px-2 text-right text-gray-600">Ongkos Truk Kargo</td>
+              <td id="inv-shipping" class="py-2 px-2 text-right font-mono">Rp 500.000</td>
+            </tr>
+            <tr class="text-sm font-extrabold text-brand-900">
+              <td colspan="3" class="py-2 px-2 text-right">Total Pembayaran</td>
+              <td id="inv-total" class="py-2 px-2 text-right font-mono text-emerald-800">Rp 43.000.000</td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <div class="p-3 bg-gray-50 rounded-xl text-[11px] text-gray-500">
+          <p class="font-semibold text-gray-700">Surat Jalan & Pengiriman:</p>
+          <p id="inv-tracking">Resi: TRK-TMB-98210 | Supir: Pak Joko Widodo | Armada: L 9283 UX</p>
+        </div>
+
+      </div>
+
+      <div class="flex items-center gap-3 pt-3 border-t border-gray-100">
+        <button onclick="window.print()"
+          class="flex-1 py-2.5 bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs rounded-xl shadow flex items-center justify-center gap-2">
+          <i data-lucide="printer" class="w-4 h-4"></i> Cetak / Simpan PDF
+        </button>
+        <button onclick="closeInvoiceModal()"
+          class="px-5 py-2.5 border border-gray-200 text-gray-700 font-semibold text-xs rounded-xl hover:bg-gray-50">
+          Tutup
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: PILIH METODE PEMBAYARAN             -->
+  <!-- ========================================== -->
+  <div id="payment-method-modal" style="display:none"
+    class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] items-center justify-center p-3 sm:p-6">
+    <div
+      class="bg-white rounded-3xl max-w-lg w-full max-h-[94vh] overflow-hidden shadow-2xl border border-gray-100 flex flex-col">
+
+      <!-- Modal Header -->
+      <div
+        class="bg-gradient-to-r from-brand-900 to-emerald-800 rounded-t-3xl px-6 py-4 flex items-start justify-between flex-shrink-0">
+        <div>
+          <h2 class="text-white font-extrabold text-lg leading-tight">Selesaikan Pembayaran</h2>
+          <p id="modal-pay-product-name" class="text-emerald-200 text-xs mt-0.5 font-medium truncate max-w-xs">-</p>
+          <p id="modal-pay-total" class="text-amber-300 font-black text-xl mt-1 font-mono">Rp 0</p>
+        </div>
+        <button onclick="closePaymentModal()"
+          class="text-white/70 hover:text-white transition mt-1 rounded-full hover:bg-white/10 p-1.5">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Method Tab Switcher -->
+      <div class="flex gap-2 px-6 pt-4 pb-2 flex-shrink-0 bg-white">
+        <button id="modal-pay-tab-qris" onclick="setModalPaymentMethod('qris')"
+          class="flex-1 py-2.5 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 text-xs font-bold transition flex items-center justify-center gap-1.5">
+          <i data-lucide="qr-code" class="w-3.5 h-3.5"></i> QRIS
+        </button>
+        <button id="modal-pay-tab-va" onclick="setModalPaymentMethod('va')"
+          class="flex-1 py-2.5 px-3 rounded-xl border border-gray-200 bg-white text-gray-700 text-xs font-bold transition flex items-center justify-center gap-1.5">
+          <i data-lucide="landmark" class="w-3.5 h-3.5"></i> Transfer Bank
+        </button>
+        <button id="modal-pay-tab-ewallet" onclick="setModalPaymentMethod('ewallet')"
+          class="flex-1 py-2.5 px-3 rounded-xl border border-gray-200 bg-white text-gray-700 text-xs font-bold transition flex items-center justify-center gap-1.5">
+          <i data-lucide="wallet" class="w-3.5 h-3.5"></i> E-Wallet
+        </button>
+      </div>
+
+      <!-- Fixed-Height Uniform Body Container (Matches size across QRIS, Bank & E-Wallet) -->
+      <div class="h-[465px] sm:h-[480px] overflow-y-auto custom-scrollbar">
+
+        <!-- QRIS View -->
+        <div id="modal-payment-view-qris" class="min-h-full flex flex-col justify-between px-6 pb-5 pt-2 gap-3">
+          <div class="flex flex-col items-center gap-2.5">
+            <div class="border-4 border-emerald-100 rounded-2xl overflow-hidden shadow-sm bg-white p-1">
+              <img src="/static/img/qris_code.jpg" alt="QRIS RYDENZZ STORE" class="w-36 sm:w-40 h-auto object-contain" />
+            </div>
+            <div class="text-center">
+              <p class="text-[11px] font-bold text-brand-900">RYDENZZ STORE, DIGITAL ONLINE</p>
+              <p class="text-[10px] text-gray-400 font-mono">NMID: ID1025451274399 • Scan via e-Wallet / m-Banking</p>
+            </div>
+            <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-1.5">
+              <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-600 flex-shrink-0"></i>
+              <span class="text-[11px] text-amber-700 font-semibold">Batas waktu:</span>
+              <span id="modal-qris-timer" class="text-amber-800 font-black text-xs font-mono">14:59</span>
+            </div>
+            <div class="w-full bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-800 space-y-0.5">
+              <p class="font-bold flex items-center gap-1.5"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Cara Pembayaran QRIS:</p>
+              <p class="text-emerald-700 leading-snug">Buka GoPay / OVO / DANA / m-Banking → Scan QR di atas → Pastikan nominal <span class="font-bold font-mono" id="modal-qris-amount">Rp 0</span> lalu bayar.</p>
+            </div>
+          </div>
+          <button onclick="confirmModalPayment('QRIS')"
+            class="modal-confirm-btn w-full py-3 bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-600 hover:to-emerald-500 text-white font-extrabold text-sm rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            Saya Sudah Bayar via QRIS
+          </button>
+        </div>
+
+        <!-- Transfer Bank View -->
+        <div id="modal-payment-view-va" class="min-h-full flex flex-col justify-between px-6 pb-5 pt-2 gap-3 hidden">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <p class="text-xs text-gray-600 font-semibold">Pilih bank tujuan transfer (Semua Bank):</p>
+              <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Verifikasi Otomatis</span>
+            </div>
+            <div class="grid grid-cols-5 gap-2">
+              <button onclick="selectModalBank('BCA')"
+                class="modal-bank-pill py-2 px-1 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-[10px] font-bold text-emerald-800 transition text-center">BCA</button>
+              <button onclick="selectModalBank('Mandiri')"
+                class="modal-bank-pill py-2 px-1 rounded-xl border border-gray-200 bg-white text-[10px] font-bold text-gray-700 hover:bg-yellow-50 hover:border-yellow-400 hover:text-yellow-800 transition text-center">Mandiri</button>
+              <button onclick="selectModalBank('BRI')"
+                class="modal-bank-pill py-2 px-1 rounded-xl border border-gray-200 bg-white text-[10px] font-bold text-gray-700 hover:bg-blue-50 hover:border-blue-400 hover:text-blue-800 transition text-center">BRI</button>
+              <button onclick="selectModalBank('BNI')"
+                class="modal-bank-pill py-2 px-1 rounded-xl border border-gray-200 bg-white text-[10px] font-bold text-gray-700 hover:bg-orange-50 hover:border-orange-400 hover:text-orange-800 transition text-center">BNI</button>
+              <button onclick="selectModalBank('BSI')"
+                class="modal-bank-pill py-2 px-1 rounded-xl border border-gray-200 bg-white text-[10px] font-bold text-gray-700 hover:bg-green-50 hover:border-green-400 hover:text-green-800 transition text-center">BSI</button>
+              <button onclick="selectModalBank('Permata')"
+                class="modal-bank-pill py-2 px-1 rounded-xl border border-gray-200 bg-white text-[10px] font-bold text-gray-700 hover:bg-red-50 hover:border-red-400 hover:text-red-800 transition text-center">Permata</button>
+              <button onclick="selectModalBank('CIMB Niaga')"
+                class="modal-bank-pill py-2 px-1 rounded-xl border border-gray-200 bg-white text-[10px] font-bold text-gray-700 hover:bg-red-50 hover:border-red-400 hover:text-red-800 transition text-center">CIMB</button>
+              <button onclick="selectModalBank('Danamon')"
+                class="modal-bank-pill py-2 px-1 rounded-xl border border-gray-200 bg-white text-[10px] font-bold text-gray-700 hover:bg-red-50 hover:border-red-400 hover:text-red-800 transition text-center">Danamon</button>
+              <button onclick="selectModalBank('BTN')"
+                class="modal-bank-pill py-2 px-1 rounded-xl border border-gray-200 bg-white text-[10px] font-bold text-gray-700 hover:bg-blue-50 hover:border-blue-400 hover:text-blue-800 transition text-center">BTN</button>
+              <button onclick="selectModalBank('BNC')"
+                class="modal-bank-pill py-2 px-1 rounded-xl border border-gray-200 bg-white text-[10px] font-bold text-gray-700 hover:bg-cyan-50 hover:border-cyan-400 hover:text-cyan-800 transition text-center">BNC</button>
+            </div>
+            <div id="modal-va-detail" class="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <p id="modal-va-bank-label" class="text-xs font-bold text-brand-900">Nomor Virtual Account BCA</p>
+                <span class="text-[10px] text-emerald-700 font-semibold">a.n. TEMBAKU NUSANTARA</span>
+              </div>
+              <div class="flex items-center gap-3 bg-white border border-gray-200 rounded-xl px-3.5 py-2.5">
+                <span id="modal-va-number"
+                  class="font-mono text-base sm:text-lg font-black text-brand-900 tracking-wider flex-1">8029 9821 0039 1284</span>
+                <button onclick="copyVANumber()" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 rounded-lg text-emerald-700 text-[11px] font-bold transition flex items-center gap-1"
+                  title="Salin nomor VA">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin
+                </button>
+              </div>
+              <div class="flex items-center justify-between pt-1 text-[11px]">
+                <span class="font-semibold text-gray-600">Nominal Transfer:</span>
+                <span id="modal-va-amount" class="font-black text-brand-900 text-sm font-mono">Rp 0</span>
+              </div>
+            </div>
+            <div class="bg-blue-50/70 border border-blue-100 rounded-xl p-2.5 text-[11px] text-blue-800">
+              Transfer tepat sesuai nominal melalui m-Banking, ATM, atau Internet Banking, lalu klik konfirmasi di bawah.
+            </div>
+          </div>
+          <button id="modal-va-pay-btn" onclick="confirmModalPayment()"
+            class="modal-confirm-btn w-full py-3 bg-gradient-to-r from-brand-900 to-emerald-800 hover:from-emerald-800 hover:to-emerald-700 text-white font-extrabold text-sm rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            Saya Sudah Transfer via Bank
+          </button>
+        </div>
+
+        <!-- E-Wallet View -->
+        <div id="modal-payment-view-ewallet" class="min-h-full flex flex-col justify-between px-6 pb-5 pt-2 gap-2.5 hidden">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <p class="text-xs text-gray-600 font-semibold">Pilih dompet digital untuk membayar:</p>
+              <span id="modal-ewallet-amount" class="text-[11px] font-black text-brand-900 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg font-mono">Rp 0</span>
+            </div>
+
+            <!-- Dana -->
+            <div
+              class="flex items-center justify-between bg-blue-50 border border-blue-200 rounded-xl px-3.5 py-2.5 hover:border-blue-400 transition">
+              <div class="flex items-center gap-3">
+                <div
+                  class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-black text-[11px]">
+                  DANA</div>
+                <div>
+                  <p class="text-xs font-bold text-blue-900">DANA</p>
+                  <p class="text-[11px] text-blue-700 font-mono">0812-3456-7890</p>
+                </div>
+              </div>
+              <button onclick="confirmModalPayment('E-Wallet – DANA')"
+                class="modal-confirm-btn bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-4 py-1.5 rounded-xl transition">
+                Bayar
+              </button>
+            </div>
+
+            <!-- OVO -->
+            <div
+              class="flex items-center justify-between bg-purple-50 border border-purple-200 rounded-xl px-3.5 py-2.5 hover:border-purple-400 transition">
+              <div class="flex items-center gap-3">
+                <div
+                  class="w-9 h-9 rounded-xl bg-purple-700 flex items-center justify-center text-white font-black text-[11px]">
+                  OVO</div>
+                <div>
+                  <p class="text-xs font-bold text-purple-900">OVO</p>
+                  <p class="text-[11px] text-purple-700 font-mono">0812-3456-7890</p>
+                </div>
+              </div>
+              <button onclick="confirmModalPayment('E-Wallet – OVO')"
+                class="modal-confirm-btn bg-purple-700 hover:bg-purple-600 text-white text-xs font-bold px-4 py-1.5 rounded-xl transition">
+                Bayar
+              </button>
+            </div>
+
+            <!-- GoPay -->
+            <div
+              class="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5 hover:border-emerald-400 transition">
+              <div class="flex items-center gap-3">
+                <div
+                  class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white font-black text-[10px]">
+                  GPay</div>
+                <div>
+                  <p class="text-xs font-bold text-emerald-900">GoPay</p>
+                  <p class="text-[11px] text-emerald-700 font-mono">0812-3456-7890</p>
+                </div>
+              </div>
+              <button onclick="confirmModalPayment('E-Wallet – GoPay')"
+                class="modal-confirm-btn bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-1.5 rounded-xl transition">
+                Bayar
+              </button>
+            </div>
+
+            <!-- SeaBank -->
+            <div
+              class="flex items-center justify-between bg-cyan-50 border border-cyan-200 rounded-xl px-3.5 py-2.5 hover:border-cyan-400 transition">
+              <div class="flex items-center gap-3">
+                <div
+                  class="w-9 h-9 rounded-xl bg-cyan-600 flex items-center justify-center text-white font-black text-[10px]">
+                  SEA</div>
+                <div>
+                  <p class="text-xs font-bold text-cyan-900">SeaBank</p>
+                  <p class="text-[11px] text-cyan-700 font-mono">0812-3456-7890</p>
+                </div>
+              </div>
+              <button onclick="confirmModalPayment('E-Wallet – SeaBank')"
+                class="modal-confirm-btn bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold px-4 py-1.5 rounded-xl transition">
+                Bayar
+              </button>
+            </div>
+
+            <!-- ShopeePay -->
+            <div
+              class="flex items-center justify-between bg-orange-50 border border-orange-200 rounded-xl px-3.5 py-2.5 hover:border-orange-400 transition">
+              <div class="flex items-center gap-3">
+                <div
+                  class="w-9 h-9 rounded-xl bg-orange-500 flex items-center justify-center text-white font-black text-[10px]">
+                  SPay</div>
+                <div>
+                  <p class="text-xs font-bold text-orange-900">ShopeePay</p>
+                  <p class="text-[11px] text-orange-700 font-mono">0812-3456-7890</p>
+                </div>
+              </div>
+              <button onclick="confirmModalPayment('E-Wallet – ShopeePay')"
+                class="modal-confirm-btn bg-orange-500 hover:bg-orange-400 text-white text-xs font-bold px-4 py-1.5 rounded-xl transition">
+                Bayar
+              </button>
+            </div>
+          </div>
+
+          <p class="text-[10px] text-gray-500 bg-gray-50 border border-gray-200 rounded-xl py-2 px-3 text-center">
+            Transfer sesuai total tagihan ke nomor tujuan di atas, lalu klik <strong>Bayar</strong> untuk konfirmasi instan
+          </p>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast"
+    class="fixed bottom-6 right-6 z-[80] transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+    <div id="toast-box"
+      class="bg-brand-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-brand-700 flex items-center gap-3 text-xs font-semibold max-w-sm">
+      <i id="toast-icon" data-lucide="check-circle" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i>
+      <span id="toast-message">Notifikasi</span>
+    </div>
+  </div>
+
+  <!-- APPLICATION SCRIPT -->
+  <script src="/static/js/app.js"></script>
+  <script>
+    // Initialize Lucide Icons on load
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+    });
+  </script>
+</body>
+
+</html>
