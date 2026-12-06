@@ -10,7 +10,7 @@ use App\Models\Shipment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Schema;
 
 class OrderController extends Controller
 {
@@ -46,14 +46,14 @@ class OrderController extends Controller
         $user = Auth::user();
 
         if ((int) $product->seller_id === (int) $user->id) {
-            return redirect()->route('products.index')
+            return redirect('/products')
                 ->with('error', 'Anda tidak dapat memesan produk milik Anda sendiri.');
         }
 
         $availableStock = $this->getAvailableStock($product);
 
         if ($availableStock <= 0) {
-            return redirect()->route('products.index')
+            return redirect('/products')
                 ->with('error', 'Stok produk sedang kosong.');
         }
 
@@ -105,7 +105,7 @@ class OrderController extends Controller
             return $order;
         });
 
-        return redirect()->route('orders.show', $order->id)
+        return redirect('/orders/' . $order->id)
             ->with('success', 'Pesanan ' . $order->order_code . ' berhasil dibuat. Silakan lakukan pembayaran.');
     }
 
@@ -121,7 +121,7 @@ class OrderController extends Controller
         $currentStatus = strtolower((string) $order->status);
 
         if ($currentStatus !== 'menunggu') {
-            return redirect()->route('orders.show', $order->id)
+            return redirect('/orders/' . $order->id)
                 ->with('error', 'Pembayaran hanya dapat dikonfirmasi untuk pesanan berstatus menunggu.');
         }
 
@@ -129,30 +129,34 @@ class OrderController extends Controller
             'method' => ['required', 'in:Transfer Bank,E-Wallet,QRIS'],
         ]);
 
-        DB::transaction(function () use ($order, $validated) {
-            // Potong stok FIFO dari batch stok produk jika relasi stocks tersedia
-            foreach ($order->items as $item) {
-                $remaining = (float) $item->quantity;
-                $batches = DB::table('stocks')
-                    ->where('product_id', $item->product_id)
-                    ->where('quantity', '>', 0)
-                    ->orderBy('created_at')
-                    ->orderBy('id')
-                    ->lockForUpdate()
-                    ->get();
+        $stockColumn = $this->resolveStockColumn();
 
-                foreach ($batches as $batch) {
-                    if ($remaining <= 0) {
-                        break;
+        DB::transaction(function () use ($order, $validated, $stockColumn) {
+            if ($stockColumn !== null) {
+                foreach ($order->items as $item) {
+                    $remaining = (float) ($item->quantity ?? $item->qty ?? $item->berat_kg ?? $item->weight_kg ?? 0);
+                    $batches = DB::table('stocks')
+                        ->where('product_id', $item->product_id)
+                        ->where($stockColumn, '>', 0)
+                        ->orderBy('created_at')
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get();
+
+                    foreach ($batches as $batch) {
+                        if ($remaining <= 0) {
+                            break;
+                        }
+                        $batchQty = (float) $batch->{$stockColumn};
+                        $deduct = min($batchQty, $remaining);
+                        DB::table('stocks')
+                            ->where('id', $batch->id)
+                            ->update([
+                                $stockColumn => $batchQty - $deduct,
+                                'updated_at' => now(),
+                            ]);
+                        $remaining -= $deduct;
                     }
-                    $deduct = min((float) $batch->quantity, $remaining);
-                    DB::table('stocks')
-                        ->where('id', $batch->id)
-                        ->update([
-                            'quantity'   => (float) $batch->quantity - $deduct,
-                            'updated_at' => now(),
-                        ]);
-                    $remaining -= $deduct;
                 }
             }
 
@@ -169,7 +173,7 @@ class OrderController extends Controller
             ]);
         });
 
-        return redirect()->route('orders.show', $order->id)
+        return redirect('/orders/' . $order->id)
             ->with('success', 'Pembayaran berhasil dikonfirmasi. Status pesanan kini dibayar.');
     }
 
@@ -178,7 +182,7 @@ class OrderController extends Controller
         $currentStatus = strtolower((string) $order->status);
 
         if ($currentStatus !== 'dibayar') {
-            return redirect()->route('orders.show', $order->id)
+            return redirect('/orders/' . $order->id)
                 ->with('error', 'Pengiriman hanya dapat diproses untuk pesanan berstatus dibayar.');
         }
 
@@ -206,7 +210,7 @@ class OrderController extends Controller
             ]);
         });
 
-        return redirect()->route('orders.show', $order->id)
+        return redirect('/orders/' . $order->id)
             ->with('success', 'Pesanan ditandai sudah dikirim dengan resi ' . $validated['tracking_number'] . '.');
     }
 
@@ -214,9 +218,8 @@ class OrderController extends Controller
     {
         $currentStatus = strtolower((string) $order->status);
 
-        // Cek status SEBELUM mengubah status menjadi selesai
         if ($currentStatus !== 'dikirim') {
-            return redirect()->route('orders.show', $order->id)
+            return redirect('/orders/' . $order->id)
                 ->with('error', 'Pesanan belum dalam status dikirim.');
         }
 
@@ -231,7 +234,7 @@ class OrderController extends Controller
             ]);
         });
 
-        return redirect()->route('orders.show', $order->id)
+        return redirect('/orders/' . $order->id)
             ->with('success', 'Pesanan berhasil dikonfirmasi diterima dan berstatus selesai.');
     }
 
@@ -240,7 +243,7 @@ class OrderController extends Controller
         $currentStatus = strtolower((string) $order->status);
 
         if ($currentStatus !== 'menunggu') {
-            return redirect()->route('orders.show', $order->id)
+            return redirect('/orders/' . $order->id)
                 ->with('error', 'Hanya pesanan berstatus menunggu yang dapat dibatalkan.');
         }
 
@@ -248,17 +251,41 @@ class OrderController extends Controller
             'status' => 'dibatalkan',
         ]);
 
-        return redirect()->route('orders.show', $order->id)
+        return redirect('/orders/' . $order->id)
             ->with('success', 'Pesanan berhasil dibatalkan.');
     }
 
     private function getAvailableStock(Product $product): float
     {
-        $stockSum = (float) DB::table('stocks')->where('product_id', $product->id)->sum('quantity');
-        if ($stockSum > 0) {
-            return $stockSum;
+        $stockColumn = $this->resolveStockColumn();
+        if ($stockColumn !== null) {
+            $stockSum = (float) DB::table('stocks')->where('product_id', $product->id)->sum($stockColumn);
+            if ($stockSum > 0) {
+                return $stockSum;
+            }
         }
 
-        return (float) ($product->stock ?? 0);
+        return (float) ($product->stock ?? $product->stok ?? $product->stock_kg ?? 0);
+    }
+
+    private function resolveStockColumn(): ?string
+    {
+        if (!Schema::hasTable('stocks')) {
+            return null;
+        }
+
+        $candidates = [
+            'quantity', 'stock_kg', 'qty', 'jumlah', 'kuantitas', 'stok', 'stock',
+            'kg', 'berat', 'berat_kg', 'weight_kg', 'amount', 'volume',
+            'remaining_quantity', 'remaining_qty', 'remaining_kg', 'sisa_stok',
+        ];
+
+        foreach ($candidates as $col) {
+            if (Schema::hasColumn('stocks', $col)) {
+                return $col;
+            }
+        }
+
+        return null;
     }
 }

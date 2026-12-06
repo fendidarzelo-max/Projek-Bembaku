@@ -4,14 +4,15 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class SpkController extends Controller
 {
     private array $defaultWeights = [
-        'c1' => 30, // Kualitas Grade (Benefit)
-        'c2' => 25, // Harga / kg (Cost)
-        'c3' => 25, // Kapasitas Stok (Benefit)
-        'c4' => 20, // Ketepatan Pesanan (Benefit)
+        'c1' => 30,
+        'c2' => 25,
+        'c3' => 25,
+        'c4' => 20,
     ];
 
     public function index(Request $request)
@@ -33,7 +34,6 @@ class SpkController extends Controller
             $totalRaw = array_sum($rawWeights);
         }
 
-        // Normalisasi bobot sehingga jumlah w_j = 1.00
         $weights = [
             'c1' => $rawWeights['c1'] / $totalRaw,
             'c2' => $rawWeights['c2'] / $totalRaw,
@@ -64,29 +64,55 @@ class SpkController extends Controller
 
     private function calculateSaw(array $weights): array
     {
-        $products = DB::table('products')
+        $priceCol = $this->resolvePriceColumn();
+        $productStockCol = $this->resolveNumericColumn('products', [
+            'stock_kg', 'stock', 'stok', 'kg', 'berat', 'berat_kg', 'weight_kg',
+            'quantity', 'qty', 'jumlah', 'kuantitas', 'volume', 'sisa_stok',
+        ]);
+
+        $priceExpr = $priceCol !== null
+            ? "COALESCE(products.`{$priceCol}`, 0)"
+            : '0';
+
+        $productStockExpr = $productStockCol !== null
+            ? "COALESCE(products.`{$productStockCol}`, 0)"
+            : '0';
+
+        $selects = [
+            'products.id as product_id',
+            'products.name as product_name',
+            'products.grade',
+            DB::raw("{$priceExpr} as price_per_kg"),
+            'products.seller_id',
+            'users.name as seller_name',
+            'users.role as seller_role',
+            DB::raw("{$productStockExpr} as product_stock"),
+        ];
+
+        $query = DB::table('products')
             ->leftJoin('users', 'products.seller_id', '=', 'users.id')
-            ->select(
-                'products.id as product_id',
-                'products.name as product_name',
-                'products.grade',
-                'products.price_per_kg',
-                'products.seller_id',
-                'users.name as seller_name',
-                'users.role as seller_role'
-            )
-            ->get();
+            ->select($selects);
+
+        if (Schema::hasTable('users') && Schema::hasColumn('users', 'role')) {
+            $query->whereIn(DB::raw('LOWER(COALESCE(users.role, ""))'), ['petani', 'pengepul', 'supplier', 'pemasok']);
+        }
+
+        $products = $query->get();
 
         if ($products->isEmpty()) {
             return [];
         }
 
-        $stockByProduct = DB::table('stocks')
-            ->select('product_id', DB::raw('COALESCE(SUM(quantity), 0) as total_stock'))
-            ->groupBy('product_id')
-            ->pluck('total_stock', 'product_id');
+        $stockColumn = $this->resolveStockColumn();
+        if ($stockColumn !== null) {
+            $stockByProduct = DB::table('stocks')
+                ->select('product_id', DB::raw("COALESCE(SUM(`{$stockColumn}`), 0) as total_stock"))
+                ->groupBy('product_id')
+                ->pluck('total_stock', 'product_id');
+        } else {
+            $stockByProduct = collect();
+        }
 
-        // Hitung performa pesanan per penjual (seller_id)
         $orderStatsBySeller = DB::table('order_items')
             ->join('orders', 'order_items.order_id', '=', 'orders.id')
             ->join('products', 'order_items.product_id', '=', 'products.id')
@@ -99,13 +125,15 @@ class SpkController extends Controller
             ->get()
             ->keyBy('seller_id');
 
-        // Agregasi per pemasok (seller)
         $grouped = [];
         foreach ($products as $row) {
             $sellerId = $row->seller_id ?? $row->product_id;
             $gradeScore = $this->gradeToScore($row->grade);
             $price = max((float) ($row->price_per_kg ?? 0), 1);
-            $stock = (float) ($stockByProduct[$row->product_id] ?? 0);
+
+            $batchStock = (float) ($stockByProduct[$row->product_id] ?? 0);
+            $directStock = (float) ($row->product_stock ?? 0);
+            $stock = $batchStock > 0 ? $batchStock : $directStock;
 
             $stat = $orderStatsBySeller[$sellerId] ?? null;
             $activeOrders = (int) ($stat->active_orders ?? 0);
@@ -139,15 +167,15 @@ class SpkController extends Controller
             $c4 = max(min($item['c4_ratio'], 1.0), 0.0);
 
             $alternatives[] = [
-                'seller_id'    => $item['seller_id'],
-                'seller_name'  => $item['seller_name'],
-                'seller_role'  => $item['seller_role'],
-                'product_list' => implode(', ', array_unique($item['products'])),
-                'c1_grade'     => round($c1, 2),
-                'c2_price'     => round($c2, 0),
-                'c3_stock'     => round($c3, 2),
-                'c4_reliability'=> round($c4 * 100, 1),
-                'c4_raw'       => $c4,
+                'seller_id'      => $item['seller_id'],
+                'seller_name'    => $item['seller_name'],
+                'seller_role'    => $item['seller_role'],
+                'product_list'   => implode(', ', array_unique($item['products'])),
+                'c1_grade'       => round($c1, 2),
+                'c2_price'       => round($c2, 0),
+                'c3_stock'       => round($c3, 2),
+                'c4_reliability' => round($c4 * 100, 1),
+                'c4_raw'         => $c4,
             ];
         }
 
@@ -161,10 +189,10 @@ class SpkController extends Controller
         $maxC4 = max(array_column($alternatives, 'c4_raw')) ?: 1;
 
         foreach ($alternatives as &$alt) {
-            $r1 = $alt['c1_grade'] / $maxC1; // benefit
-            $r2 = $alt['c2_price'] > 0 ? ($minC2 / $alt['c2_price']) : 0; // cost
-            $r3 = $maxC3 > 0 ? ($alt['c3_stock'] / $maxC3) : 0; // benefit
-            $r4 = $maxC4 > 0 ? ($alt['c4_raw'] / $maxC4) : 0; // benefit
+            $r1 = $alt['c1_grade'] / $maxC1;
+            $r2 = $alt['c2_price'] > 0 ? ($minC2 / $alt['c2_price']) : 0;
+            $r3 = $maxC3 > 0 ? ($alt['c3_stock'] / $maxC3) : 0;
+            $r4 = $maxC4 > 0 ? ($alt['c4_raw'] / $maxC4) : 0;
 
             $score = ($weights['c1'] * $r1)
                    + ($weights['c2'] * $r2)
@@ -198,5 +226,61 @@ class SpkController extends Controller
             'C'     => 1.0,
             default => is_numeric($grade) ? (float) $grade : 2.0,
         };
+    }
+
+    private function resolvePriceColumn(): ?string
+    {
+        return $this->resolveNumericColumn('products', [
+            'price_per_kg', 'harga_per_kg', 'price', 'harga', 'unit_price', 'harga_satuan',
+        ]);
+    }
+
+    private function resolveStockColumn(): ?string
+    {
+        return $this->resolveNumericColumn('stocks', [
+            'quantity', 'stock_kg', 'qty', 'jumlah', 'kuantitas', 'stok', 'stock',
+            'kg', 'berat', 'berat_kg', 'weight_kg', 'amount', 'volume',
+            'remaining_quantity', 'remaining_qty', 'remaining_kg', 'sisa_stok',
+        ]);
+    }
+
+    private function resolveNumericColumn(string $table, array $candidates): ?string
+    {
+        if (!Schema::hasTable($table)) {
+            return null;
+        }
+
+        foreach ($candidates as $col) {
+            if (Schema::hasColumn($table, $col)) {
+                return $col;
+            }
+        }
+
+        $columns = Schema::getColumnListing($table);
+        foreach ($columns as $col) {
+            $lower = strtolower($col);
+            if (
+                in_array($col, ['id', 'product_id', 'order_id', 'user_id', 'seller_id', 'buyer_id'], true)
+                || str_ends_with($lower, '_id')
+                || str_ends_with($lower, '_at')
+            ) {
+                continue;
+            }
+            if (
+                str_contains($lower, 'kg')
+                || str_contains($lower, 'berat')
+                || str_contains($lower, 'weight')
+                || str_contains($lower, 'stok')
+                || str_contains($lower, 'stock')
+                || str_contains($lower, 'qty')
+                || str_contains($lower, 'quant')
+                || str_contains($lower, 'jumlah')
+                || str_contains($lower, 'vol')
+            ) {
+                return $col;
+            }
+        }
+
+        return null;
     }
 }
