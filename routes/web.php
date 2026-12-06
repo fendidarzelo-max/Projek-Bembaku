@@ -8,7 +8,9 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SpkController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => redirect()->route('products.index'));
+// ... rute-rute lain di sini ...
+
+Route::get('/spk', [SpkController::class, 'index'])->name('spk.index');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
