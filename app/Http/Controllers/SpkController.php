@@ -59,7 +59,7 @@ class SpkController extends Controller
             'method'  => 'SAW (Simple Additive Weighting)',
             'weights' => $weights,
             'data'    => $this->calculateSaw($weights),
-        ]);
+        ], 200, [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 
     private function calculateSaw(array $weights): array

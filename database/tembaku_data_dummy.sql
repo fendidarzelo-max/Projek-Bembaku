@@ -2,6 +2,7 @@
 -- Password semua pengguna: password
 USE `tembaku`;
 
+DELETE FROM `product_reviews`;
 DELETE FROM `shipments`;
 DELETE FROM `payments`;
 DELETE FROM `order_items`;
@@ -204,3 +205,25 @@ INSERT INTO `shipments` (`id`,`order_id`,`courier`,`tracking_no`,`status`,`deliv
 (18,27,'J&T Cargo','RESI83227889','diterima','2026-10-18 16:45:00','2026-10-16 16:45:00','2026-10-16 16:45:00'),
 (19,28,'J&T Cargo','RESI99514287','diterima','2026-10-24 10:02:00','2026-10-21 10:02:00','2026-10-21 10:02:00'),
 (20,29,'J&T Cargo','RESI54585178','diterima','2026-10-28 10:59:00','2026-10-26 10:59:00','2026-10-26 10:59:00');
+
+INSERT INTO `product_reviews` (`id`,`order_id`,`product_id`,`buyer_id`,`rating`,`comment`,`created_at`,`updated_at`) VALUES
+(1,2,8,8,5,'Kualitas Virginia Bojonegoro kering merata dan sesuai grade.','2026-06-12 09:00:00','2026-06-12 09:00:00'),
+(2,3,14,10,5,'Rajangan halus, aroma mantap, pengiriman cepat.','2026-06-16 10:00:00','2026-06-16 10:00:00'),
+(3,3,13,10,5,'Srintil Temanggung super, kadar air pas untuk produksi kretek.','2026-06-16 10:05:00','2026-06-16 10:05:00'),
+(4,9,6,6,4,'Mutu bagus dan kemasan karung rapi.','2026-07-17 08:30:00','2026-07-17 08:30:00'),
+(5,12,6,7,5,'Kualitas stabil sesuai sampel awal.','2026-08-02 11:00:00','2026-08-02 11:00:00'),
+(6,13,2,6,4,'Rajangan Madura bersih, siap olah.','2026-08-09 13:00:00','2026-08-09 13:00:00'),
+(7,14,14,10,5,'Pasokan besar terpenuhi tepat waktu.','2026-08-13 09:00:00','2026-08-13 09:00:00'),
+(8,17,8,7,4,'Harga bersaing dan stok melimpah.','2026-08-28 14:00:00','2026-08-28 14:00:00'),
+(9,17,2,7,5,'Mutu sangat memuaskan.','2026-08-28 14:05:00','2026-08-28 14:05:00'),
+(10,20,8,6,5,'Kualitas terjaga dan pengiriman aman.','2026-09-12 10:00:00','2026-09-12 10:00:00'),
+(11,21,14,10,5,'Sesuai standar pabrik kami.','2026-09-18 09:00:00','2026-09-18 09:00:00'),
+(12,23,15,9,4,'Grade C cukup baik untuk campuran.','2026-09-30 11:00:00','2026-09-30 11:00:00'),
+(13,23,9,9,5,'Aroma tembakau Madura khas dan kering sempurna.','2026-09-30 11:05:00','2026-09-30 11:05:00'),
+(14,24,6,6,5,'Sangat direkomendasikan untuk pengadaan rutin.','2026-10-03 10:00:00','2026-10-03 10:00:00'),
+(15,25,5,6,5,'Srintil grade A kualitas terbaik.','2026-10-10 08:30:00','2026-10-10 08:30:00'),
+(16,26,5,7,5,'Barang mulus dan timbangan akurat.','2026-10-16 09:30:00','2026-10-16 09:30:00'),
+(17,26,4,7,4,'Layak pakai sesuai harga.','2026-10-16 09:35:00','2026-10-16 09:35:00'),
+(18,28,3,6,5,'Madura Kering sangat bagus dan harum.','2026-10-25 11:00:00','2026-10-25 11:00:00'),
+(19,29,7,6,5,'Virginia Bojonegoro grade A mantap.','2026-10-29 10:00:00','2026-10-29 10:00:00'),
+(20,29,5,6,5,'Kualitas unggulan, selalu repeat order.','2026-10-29 10:05:00','2026-10-29 10:05:00');

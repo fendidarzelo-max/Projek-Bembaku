@@ -50,6 +50,7 @@
         }
     </script>
     <script src="https://unpkg.com/lucide@latest"></script>
+    @stack('styles')
     <style>
         body {
             background-color: #F8FAF8;
@@ -62,7 +63,7 @@
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col bg-[#F8FAF8]">
+<body class="min-h-screen flex flex-col @yield('body_class', 'bg-[#F8FAF8]')">
 
 <header class="bg-brand-950 text-white text-xs border-b border-brand-800">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
@@ -113,18 +114,22 @@
                        class="px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition {{ request()->routeIs('orders.*') ? 'bg-brand-800 text-white shadow-sm' : 'text-emerald-100 hover:bg-brand-800/60 hover:text-white' }}">
                         <i data-lucide="truck" class="w-4 h-4"></i> Pesanan &amp; Lacak
                     </a>
-                    <a href="{{ route('dashboard') }}"
-                       class="px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition {{ request()->routeIs('dashboard') ? 'bg-brand-800 text-white shadow-sm' : 'text-emerald-100 hover:bg-brand-800/60 hover:text-white' }}">
-                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard BI
-                    </a>
+                    @if (auth()->user()->role !== 'petani')
+                        <a href="{{ route('dashboard') }}"
+                           class="px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition {{ request()->routeIs('dashboard') ? 'bg-brand-800 text-white shadow-sm' : 'text-emerald-100 hover:bg-brand-800/60 hover:text-white' }}">
+                            <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard BI
+                        </a>
+                    @endif
                     <a href="{{ route('spk.index') }}"
                        class="px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition {{ request()->routeIs('spk.*') ? 'bg-brand-800 text-white shadow-sm' : 'text-emerald-100 hover:bg-brand-800/60 hover:text-white' }}">
                         <i data-lucide="sliders-horizontal" class="w-4 h-4"></i> SPK Pemasok
                     </a>
-                    <a href="{{ route('ba.index') }}"
-                       class="px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition {{ request()->routeIs('ba.*') ? 'bg-brand-800 text-white shadow-sm' : 'text-emerald-100 hover:bg-brand-800/60 hover:text-white' }}">
-                        <i data-lucide="trending-up" class="w-4 h-4"></i> Analisis BA
-                    </a>
+                    @if (auth()->user()->role !== 'petani')
+                        <a href="{{ route('analytics.index') }}"
+                           class="px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition {{ request()->routeIs('analytics.*', 'ba.*') ? 'bg-brand-800 text-white shadow-sm' : 'text-emerald-100 hover:bg-brand-800/60 hover:text-white' }}">
+                            <i data-lucide="trending-up" class="w-4 h-4"></i> Analisis BA
+                        </a>
+                    @endif
                 </div>
 
                 <div class="flex items-center gap-2">
@@ -186,23 +191,28 @@
                    class="px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap {{ request()->routeIs('orders.*') ? 'bg-brand-800 text-white' : 'text-emerald-100' }}">
                     Pesanan &amp; Lacak
                 </a>
-                <a href="{{ route('dashboard') }}"
-                   class="px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap {{ request()->routeIs('dashboard') ? 'bg-brand-800 text-white' : 'text-emerald-100' }}">
-                    Dashboard BI
-                </a>
+                @if (auth()->user()->role !== 'petani')
+                    <a href="{{ route('dashboard') }}"
+                       class="px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap {{ request()->routeIs('dashboard') ? 'bg-brand-800 text-white' : 'text-emerald-100' }}">
+                        Dashboard BI
+                    </a>
+                @endif
                 <a href="{{ route('spk.index') }}"
                    class="px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap {{ request()->routeIs('spk.*') ? 'bg-brand-800 text-white' : 'text-emerald-100' }}">
                     SPK Pemasok
                 </a>
-                <a href="{{ route('ba.index') }}"
-                   class="px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap {{ request()->routeIs('ba.*') ? 'bg-brand-800 text-white' : 'text-emerald-100' }}">
-                    Analisis BA
-                </a>
+                @if (auth()->user()->role !== 'petani')
+                    <a href="{{ route('analytics.index') }}"
+                       class="px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap {{ request()->routeIs('analytics.*', 'ba.*') ? 'bg-brand-800 text-white' : 'text-emerald-100' }}">
+                        Analisis BA
+                    </a>
+                @endif
             </div>
         @endauth
     </div>
 </nav>
 
+<div class="flex-1 flex flex-col @yield('wrapper_class')">
 <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
     @if (session('success'))
         <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-medium flex items-center gap-3 shadow-sm">
@@ -226,13 +236,15 @@
     @yield('content')
 </main>
 
-<footer class="border-t border-gray-200 bg-white mt-auto">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
-        <span class="font-semibold text-brand-900">TEMBAKU ID &mdash; Sistem Transaksi &amp; Rantai Pasok Tembakau</span>
+<footer class="mt-auto @yield('footer_class', 'border-t border-gray-200 bg-white')">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs @yield('footer_text_class', 'text-gray-600')">
+        <span class="font-semibold @yield('footer_brand_class', 'text-brand-900')">TEMBAKU ID &mdash; Sistem Transaksi &amp; Rantai Pasok Tembakau</span>
         <span>Laravel &bull; MySQL &bull; Business Intelligence</span>
     </div>
 </footer>
+</div>
 
+@include('partials.json_modal')
 <script>
     if (window.lucide) {
         lucide.createIcons();

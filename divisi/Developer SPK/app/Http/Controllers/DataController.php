@@ -42,7 +42,7 @@ class DataController extends Controller
                 return $r;
             });
 
-        return response()->json(['data' => $rows]);
+        return response()->json(['data' => $rows], 200, [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 
     /** Omzet dan volume per bulan (untuk BA: tren dan prediksi). */
@@ -56,6 +56,6 @@ class DataController extends Controller
             ->orderBy('bulan')
             ->get();
 
-        return response()->json(['data' => $rows]);
+        return response()->json(['data' => $rows], 200, [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 }

@@ -11,6 +11,7 @@ USE `tembaku`;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS `product_reviews`;
 DROP TABLE IF EXISTS `shipments`;
 DROP TABLE IF EXISTS `payments`;
 DROP TABLE IF EXISTS `order_items`;
@@ -147,4 +148,28 @@ CREATE TABLE `shipments` (
   UNIQUE KEY `shipments_order_id_unique` (`order_id`),
   CONSTRAINT `shipments_order_id_foreign` FOREIGN KEY (`order_id`)
     REFERENCES `orders` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- -----------------------------------------------------
+-- Tabel product_reviews
+-- -----------------------------------------------------
+CREATE TABLE `product_reviews` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `order_id` BIGINT UNSIGNED NOT NULL,
+  `product_id` BIGINT UNSIGNED NOT NULL,
+  `buyer_id` BIGINT UNSIGNED NOT NULL,
+  `rating` TINYINT UNSIGNED NOT NULL,
+  `comment` TEXT DEFAULT NULL,
+  `created_at` TIMESTAMP NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `product_reviews_order_product_unique` (`order_id`, `product_id`),
+  KEY `product_reviews_product_id_foreign` (`product_id`),
+  KEY `product_reviews_buyer_id_foreign` (`buyer_id`),
+  CONSTRAINT `product_reviews_order_id_foreign` FOREIGN KEY (`order_id`)
+    REFERENCES `orders` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `product_reviews_product_id_foreign` FOREIGN KEY (`product_id`)
+    REFERENCES `products` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `product_reviews_buyer_id_foreign` FOREIGN KEY (`buyer_id`)
+    REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

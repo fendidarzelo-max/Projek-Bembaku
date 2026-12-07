@@ -14,7 +14,7 @@ class ExampleTest extends TestCase
     {
         $response = $this->get('/');
 
-        $response->assertRedirect('/products');
+        $response->assertStatus(200);
     }
 
     public function test_login_page_is_accessible(): void

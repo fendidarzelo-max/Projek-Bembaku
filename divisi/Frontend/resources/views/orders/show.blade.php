@@ -303,6 +303,56 @@
                     </p>
                     <p>Pesanan sudah dibayar, dikirim, dan dikonfirmasi diterima oleh pembeli.</p>
                 </div>
+
+                @if ($isBuyer || $isAdmin)
+                    @php $existingReviews = $order->reviews?->keyBy('product_id') ?? collect(); @endphp
+                    <div class="bg-gray-50 rounded-2xl p-5 border border-gray-200 space-y-4">
+                        <h3 class="text-base font-extrabold text-brand-900 flex items-center gap-2">
+                            <i data-lucide="star" class="w-5 h-5 text-amber-500"></i>
+                            Beri Penilaian Bintang
+                        </h3>
+
+                        @foreach ($order->items as $item)
+                            @php
+                                $rev = $existingReviews->get($item->product_id);
+                                $currentStar = (int) ($rev?->rating ?? 5);
+                            @endphp
+                            <form method="POST" action="{{ route('orders.review', $order) }}" class="bg-white rounded-xl p-4 border border-gray-200 space-y-3">
+                                @csrf
+                                <input type="hidden" name="product_id" value="{{ $item->product_id }}">
+                                <input type="hidden" name="rating" id="rating-input-{{ $item->product_id }}" value="{{ $currentStar }}">
+
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold text-brand-900">{{ $item->product?->name ?? 'Produk' }}</span>
+                                    @if ($rev)
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Sudah Dinilai</span>
+                                    @endif
+                                </div>
+
+                                <div class="flex items-center gap-1" data-star-group="{{ $item->product_id }}">
+                                    @for ($s = 1; $s <= 5; $s++)
+                                        <button type="button" onclick="setOrderRating({{ $item->product_id }}, {{ $s }})"
+                                                data-star="{{ $s }}"
+                                                class="p-0.5 transition transform hover:scale-110">
+                                            <svg class="w-6 h-6 {{ $s <= $currentStar ? 'text-amber-400 fill-amber-400' : 'text-gray-300 fill-gray-300' }}" viewBox="0 0 20 20" fill="currentColor">
+                                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.967a1 1 0 00.95.69h4.172c.969 0 1.371 1.24.588 1.81l-3.375 2.452a1 1 0 00-.364 1.118l1.287 3.967c.3.921-.755 1.688-1.54 1.118l-3.375-2.452a1 1 0 00-1.175 0l-3.375 2.452c-.784.57-1.838-.197-1.539-1.118l1.287-3.967a1 1 0 00-.364-1.118L2.05 9.394c-.783-.57-.38-1.81.588-1.81h4.172a1 1 0 00.95-.69l1.286-3.967z"/>
+                                            </svg>
+                                        </button>
+                                    @endfor
+                                    <span id="rating-label-{{ $item->product_id }}" class="ml-2 text-xs font-bold text-amber-700">{{ $currentStar }}/5</span>
+                                </div>
+
+                                <textarea name="comment" rows="2" placeholder="Tulis ulasan kualitas tembakau (opsional)..."
+                                          class="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white">{{ old('comment', $rev?->comment) }}</textarea>
+
+                                <button type="submit"
+                                        class="w-full py-2 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-brand-950 font-extrabold text-xs transition">
+                                    {{ $rev ? 'Perbarui Penilaian' : 'Kirim Penilaian' }}
+                                </button>
+                            </form>
+                        @endforeach
+                    </div>
+                @endif
             @endif
         </div>
     </div>
@@ -371,6 +421,25 @@
             const s = String(sec % 60).padStart(2, '0');
             cdEl.textContent = m + ':' + s;
         }, 1000);
+    }
+
+    function setOrderRating(productId, val) {
+        document.getElementById('rating-input-' + productId).value = val;
+        document.getElementById('rating-label-' + productId).textContent = val + '/5';
+        const group = document.querySelector('[data-star-group="' + productId + '"]');
+        if (!group) return;
+        group.querySelectorAll('button[data-star]').forEach(btn => {
+            const star = Number(btn.getAttribute('data-star'));
+            const svg = btn.querySelector('svg');
+            if (!svg) return;
+            if (star <= val) {
+                svg.classList.remove('text-gray-300', 'fill-gray-300');
+                svg.classList.add('text-amber-400', 'fill-amber-400');
+            } else {
+                svg.classList.remove('text-amber-400', 'fill-amber-400');
+                svg.classList.add('text-gray-300', 'fill-gray-300');
+            }
+        });
     }
 </script>
 @endpush

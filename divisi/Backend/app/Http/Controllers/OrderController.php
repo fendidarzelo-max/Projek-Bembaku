@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\ProductReview;
 use App\Models\Shipment;
 use App\Models\Stock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
@@ -131,6 +133,9 @@ class OrderController extends Controller
         abort_unless($this->isBuyer($order) || $this->isSeller($order) || $this->isAdmin(), 403);
 
         $order->load(['buyer', 'items.product.seller', 'payment', 'shipment']);
+        if (Schema::hasTable('product_reviews')) {
+            $order->load('reviews');
+        }
 
         return view('orders.show', [
             'order' => $order,
@@ -278,5 +283,38 @@ class OrderController extends Controller
         }
 
         return redirect()->route('orders.show', $order)->with('success', 'Pesanan dibatalkan.');
+    }
+
+    // ---------- Penilaian Bintang Produk (setelah selesai) ----------
+    public function review(Request $request, Order $order)
+    {
+        abort_unless($this->isBuyer($order) || $this->isAdmin(), 403);
+
+        if ($order->status !== 'selesai') {
+            return back()->withErrors(['order' => 'Penilaian hanya dapat diberikan untuk pesanan yang sudah selesai.']);
+        }
+
+        $order->loadMissing('items');
+        $productIds = $order->items->pluck('product_id')->all();
+
+        $data = $request->validate([
+            'product_id' => ['required', 'integer', Rule::in($productIds)],
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'comment' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        ProductReview::updateOrCreate(
+            [
+                'order_id' => $order->id,
+                'product_id' => $data['product_id'],
+            ],
+            [
+                'buyer_id' => $order->buyer_id,
+                'rating' => $data['rating'],
+                'comment' => $data['comment'] ?? null,
+            ]
+        );
+
+        return redirect()->route('orders.show', $order)->with('success', 'Penilaian bintang berhasil disimpan.');
     }
 }

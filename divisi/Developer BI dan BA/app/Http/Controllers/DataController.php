@@ -42,12 +42,14 @@ class DataController extends Controller
                 return $r;
             });
 
-        return response()->json(['data' => $rows]);
+        return response()->json(['data' => $rows], 200, [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 
     /** Omzet dan volume per bulan (untuk BA: tren dan prediksi). */
     public function penjualanBulanan()
     {
+        abort_if(auth()->user()?->role === 'petani', 403, 'Data BA tidak tersedia untuk peran Petani.');
+
         $rows = DB::table('orders AS o')
             ->join('order_items AS oi', 'oi.order_id', '=', 'o.id')
             ->whereIn('o.status', self::VALID)
@@ -56,6 +58,6 @@ class DataController extends Controller
             ->orderBy('bulan')
             ->get();
 
-        return response()->json(['data' => $rows]);
+        return response()->json(['data' => $rows], 200, [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 }

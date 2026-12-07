@@ -17,10 +17,10 @@
                 Analisis pertumbuhan bulanan (MoM) dan proyeksi omzet/volume 3 bulan ke depan dengan regresi linear dari transaksi sah.
             </p>
         </div>
-        <a href="{{ route('data.penjualan') }}" target="_blank"
-           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-950/70 hover:bg-brand-950 text-emerald-200 text-xs font-semibold border border-brand-700 shrink-0 transition">
+        <button type="button" onclick="openJsonModal('{{ route('data.penjualan') }}', 'JSON API Penjualan Bulanan')"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-950/70 hover:bg-brand-950 text-emerald-200 text-xs font-semibold border border-brand-700 shrink-0 transition">
             <i data-lucide="code-2" class="w-4 h-4"></i> JSON API Penjualan
-        </a>
+        </button>
     </div>
 </div>
 

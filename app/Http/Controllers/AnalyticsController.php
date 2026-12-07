@@ -9,6 +9,8 @@ class AnalyticsController extends Controller
 {
     public function index()
     {
+        abort_if(auth()->user()?->role === 'petani', 403, 'Fitur Analisis BA tidak tersedia untuk peran Petani.');
+
         $qtyCol = $this->resolveOrderItemQtyColumn();
         $subtotalExpr = $this->resolveSubtotalExpression($qtyCol);
         $dateExpr = $this->resolveDateExpression();

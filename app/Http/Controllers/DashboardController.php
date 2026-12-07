@@ -11,6 +11,8 @@ class DashboardController extends Controller
 
     public function index()
     {
+        abort_if(auth()->user()?->role === 'petani', 403, 'Fitur Dashboard BI tidak tersedia untuk peran Petani.');
+
         // 1. Ringkasan (KPI)
         $kpi = DB::table('orders')
             ->whereIn('status', self::VALID)

@@ -115,6 +115,27 @@
                         @endif
                     </p>
 
+                    @php
+                        $reviewCount = (int) ($p->reviews_count ?? 0);
+                        $avgRating = $reviewCount > 0 ? round((float) ($p->reviews_avg_rating ?? 0), 1) : 0;
+                        $filledStars = (int) round($avgRating);
+                    @endphp
+                    <div class="mt-2 flex items-center gap-1.5 text-xs">
+                        <div class="flex items-center gap-0.5" aria-label="Rating {{ $avgRating }} dari 5">
+                            @for ($s = 1; $s <= 5; $s++)
+                                <svg class="w-3.5 h-3.5 {{ $s <= $filledStars ? 'text-amber-400 fill-amber-400' : 'text-gray-200 fill-gray-200' }}" viewBox="0 0 20 20" fill="currentColor">
+                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.967a1 1 0 00.95.69h4.172c.969 0 1.371 1.24.588 1.81l-3.375 2.452a1 1 0 00-.364 1.118l1.287 3.967c.3.921-.755 1.688-1.54 1.118l-3.375-2.452a1 1 0 00-1.175 0l-3.375 2.452c-.784.57-1.838-.197-1.539-1.118l1.287-3.967a1 1 0 00-.364-1.118L2.05 9.394c-.783-.57-.38-1.81.588-1.81h4.172a1 1 0 00.95-.69l1.286-3.967z"/>
+                                </svg>
+                            @endfor
+                        </div>
+                        @if ($reviewCount > 0)
+                            <span class="font-bold text-gray-800">{{ number_format($avgRating, 1) }}</span>
+                            <span class="text-gray-400">({{ $reviewCount }} ulasan)</span>
+                        @else
+                            <span class="text-gray-400 text-[11px]">Belum ada ulasan</span>
+                        @endif
+                    </div>
+
                     @if ($p->description)
                         <p class="text-xs text-gray-500 mt-2 line-clamp-2">{{ $p->description }}</p>
                     @endif

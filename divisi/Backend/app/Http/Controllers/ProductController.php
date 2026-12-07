@@ -6,6 +6,7 @@ use App\Models\Product;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ProductController extends Controller
 {
@@ -34,6 +35,9 @@ class ProductController extends Controller
     public function index(Request $request)
     {
         $query = Product::with('seller')->withSum('stocks', 'quantity_kg');
+        if (Schema::hasTable('product_reviews')) {
+            $query->withAvg('reviews', 'rating')->withCount('reviews');
+        }
 
         if ($request->filled('q')) {
             $query->where('name', 'like', '%' . $request->q . '%');
