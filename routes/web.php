@@ -39,11 +39,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/spk', [SpkController::class, 'index'])->name('spk.index');
     Route::get('/data/spk-suppliers', [SpkController::class, 'apiSuppliers'])->name('api.spk.suppliers');
     Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
-    Route::get('/ba', function () {
-        abort_if(auth()->user()?->role === 'petani', 403, 'Fitur Analisis BA tidak tersedia untuk peran Petani.');
-
-        return view('ba.index');
-    })->name('ba.index');
+    Route::get('/ba', [AnalyticsController::class, 'index'])->name('ba.index');
     Route::get('/data/pemasok', [DataController::class, 'pemasok'])->name('data.pemasok');
     Route::get('/data/penjualan-bulanan', [DataController::class, 'penjualanBulanan'])->name('data.penjualan');
 });
