@@ -1,0 +1,50 @@
+kode_transaksi,tanggal_transaksi,id_pemasok,nama_pembeli,tipe_pembeli,varietas_tembakau,grade,berat_kg,harga_per_kg,subtotal_rp,status_pesanan,metode_bayar,wilayah_tujuan
+TRX-202601-001,2026-01-05,SUP-001,PT Gudang Nusantara,pabrik,Tembakau Madura,A,450,32000,14400000,selesai,transfer_bank,Surabaya
+TRX-202601-002,2026-01-08,SUP-002,PT Kretek Sejahtera,pabrik,Tembakau Madura,A,600,32500,19500000,selesai,transfer_bank,Kediri
+TRX-202601-003,2026-01-12,SUP-006,PT Prima Tembakau,pabrik,Tembakau White Burley,A,500,57500,28750000,selesai,transfer_bank,Malang
+TRX-202601-004,2026-01-15,SUP-004,UD Karya Mandiri,pengepul,Tembakau Jawa,B,320,27650,8848000,selesai,transfer_bank,Sidoarjo
+TRX-202601-005,2026-01-19,SUP-007,PT Bentoel Mitra,pabrik,Tembakau Paiton,A,480,35000,16800000,dibayar,transfer_bank,Pasuruan
+TRX-202601-006,2026-01-22,SUP-009,CV Agro Selatan,pengepul,Tembakau Jawa,C,250,23500,5875000,dibatalkan,cod,Madiun
+TRX-202601-007,2026-01-26,SUP-003,PT Kretek Sejahtera,pabrik,Tembakau Madura,B,380,28650,10887000,selesai,transfer_bank,Kediri
+TRX-202601-008,2026-01-29,SUP-006,PT Prima Tembakau,pabrik,Tembakau Kasturi,A,410,38500,15785000,selesai,transfer_bank,Jember
+TRX-202602-001,2026-02-03,SUP-002,PT Gudang Nusantara,pabrik,Tembakau Madura,A,550,32500,17875000,selesai,transfer_bank,Surabaya
+TRX-202602-002,2026-02-06,SUP-004,PT Kretek Sejahtera,pabrik,Tembakau Madura,B,420,28650,12033000,selesai,transfer_bank,Kediri
+TRX-202602-003,2026-02-10,SUP-006,PT Prima Tembakau,pabrik,Tembakau White Burley,A,620,57500,35650000,selesai,transfer_bank,Malang
+TRX-202602-004,2026-02-14,SUP-007,PT Bentoel Mitra,pabrik,Tembakau Paiton,A,510,35000,17850000,selesai,transfer_bank,Pasuruan
+TRX-202602-005,2026-02-18,SUP-008,UD Sumber Jaya,pengepul,Tembakau Jawa,B,350,27650,9677500,dikirim,transfer_bank,Gresik
+TRX-202602-006,2026-02-21,SUP-005,CV Madura Sentosa,pengepul,Tembakau Madura,C,290,28000,8120000,menunggu_bayar,transfer_bank,Bangkalan
+TRX-202602-007,2026-02-25,SUP-010,PT Prima Tembakau,pabrik,Tembakau Kasturi,B,400,33900,13560000,selesai,transfer_bank,Bondowoso
+TRX-202602-008,2026-02-27,SUP-001, PT Gudang Nusantara ,pabrik,tembakau madura,a,360,31500,11340000,Selesai,transfer_bank,Surabaya
+TRX-202603-001,2026-03-02,SUP-002,PT Gudang Nusantara,pabrik,Tembakau Madura,A,700,32500,22750000,selesai,transfer_bank,Surabaya
+TRX-202603-002,2026-03-06,SUP-006,PT Prima Tembakau,pabrik,Tembakau White Burley,A,580,57500,33350000,selesai,transfer_bank,Malang
+TRX-202603-003,2026-03-09,SUP-004,PT Kretek Sejahtera,pabrik,Tembakau Madura,A,490,29500,14455000,selesai,transfer_bank,Kediri
+TRX-202603-004,2026-03-13,SUP-007,PT Bentoel Mitra,pabrik,Tembakau Paiton,A,540,35000,18900000,selesai,transfer_bank,Probolinggo
+TRX-202603-005,2026-03-17,SUP-009,CV Agro Selatan,pengepul,Tembakau Jawa,C,310,23500,7285000,selesai,transfer_bank,Pacitan
+TRX-202603-006,2026-03-20,SUP-003,UD Karya Mandiri,pengepul,Tembakau Kasturi,B,280,33900,9492000,dibatalkan,transfer_bank,Sidoarjo
+TRX-202603-007,2026-03-24,SUP-008,PT Gudang Nusantara,pabrik,Tembakau Jawa,B,460,27650,12719000,selesai,transfer_bank,Bojonegoro
+TRX-202603-008,2026-03-28,SUP-006,PT Prima Tembakau,pabrik,Tembakau Kasturi,A,450,38500,17325000,dibayar,transfer_bank,Jember
+TRX-202603-008,2026-03-28,SUP-006,PT Prima Tembakau,pabrik,Tembakau Kasturi,A,450,38500,17325000,dibayar,transfer_bank,Jember
+TRX-202604-001,2026-04-03,SUP-001,PT Kretek Sejahtera,pabrik,Tembakau Madura,A,520,31800,16536000,selesai,transfer_bank,Kediri
+TRX-202604-002,2026-04-07,SUP-002,PT Gudang Nusantara,pabrik,Tembakau Madura,A,680,32500,22100000,selesai,transfer_bank,Surabaya
+TRX-202604-003,2026-04-11,SUP-006,PT Prima Tembakau,pabrik,Tembakau White Burley,A,710,57500,40825000,selesai,transfer_bank,Malang
+TRX-202604-004,2026-04-15,SUP-004,UD Sumber Jaya,pengepul,Tembakau Paiton,B,390,29700,11583000,dikirim,transfer_bank,Gresik
+TRX-202604-005,2026-04-18,SUP-010,PT Bentoel Mitra,pabrik,Tembakau Kasturi,A,430,34500,14835000,selesai,transfer_bank,Pasuruan
+TRX-202604-006,2026-04-22,SUP-005,CV Madura Sentosa,pengepul,Tembakau Madura,B,340,28650,9741000,selesai,transfer_bank,Bangkalan
+TRX-202604-007,2026-04-25,SUP-007,PT Bentoel Mitra,pabrik,Tembakau Paiton,A,600,35000,21000000,selesai,transfer_bank,Pasuruan
+TRX-202604-008,2026-04-29,SUP-008,PT Gudang Nusantara,pabrik,Tembakau Jawa,B,410,27650,11336500,menunggu_bayar,transfer_bank,Surabaya
+TRX-202605-001,2026-05-04,SUP-002,PT Gudang Nusantara,pabrik,Tembakau Madura,A,750,32500,24375000,selesai,transfer_bank,Surabaya
+TRX-202605-002,2026-05-08,SUP-006,PT Prima Tembakau,pabrik,Tembakau White Burley,A,690,57500,39675000,selesai,transfer_bank,Jember
+TRX-202605-003,2026-05-11,SUP-004,PT Kretek Sejahtera,pabrik,Tembakau Madura,A,560,29800,16688000,selesai,transfer_bank,Kediri
+TRX-202605-004,2026-05-15,SUP-007,PT Bentoel Mitra,pabrik,Tembakau Paiton,A,620,35000,21700000,selesai,transfer_bank,Pasuruan
+TRX-202605-005,2026-05-19,SUP-001,UD Karya Mandiri,pengepul,Tembakau Madura,B,400,28650,11460000,dikirim,transfer_bank,Sidoarjo
+TRX-202605-006,2026-05-23,SUP-009,CV Agro Selatan,pengepul,Tembakau Madura,C,270,24000,6480000,selesai,transfer_bank,Pacitan
+TRX-202605-007,2026-05-26,SUP-010,PT Prima Tembakau,pabrik,Tembakau Kasturi,A,470,35200,16544000,selesai,transfer_bank,Bondowoso
+TRX-202605-008,2026-05-30,SUP-003,PT Kretek Sejahtera,pabrik, Tembakau Madura ,B,390,28650,,dibayar,transfer_bank,Kediri
+TRX-202606-001,2026-06-02,SUP-002,PT Gudang Nusantara,pabrik,Tembakau Madura,A,820,32500,26650000,selesai,transfer_bank,Surabaya
+TRX-202606-002,2026-06-06,SUP-006,PT Prima Tembakau,pabrik,Tembakau White Burley,A,780,57500,44850000,selesai,transfer_bank,Malang
+TRX-202606-003,2026-06-10,SUP-007,PT Bentoel Mitra,pabrik,Tembakau Paiton,A,650,35000,22750000,selesai,transfer_bank,Pasuruan
+TRX-202606-004,2026-06-13,SUP-004,PT Kretek Sejahtera,pabrik,Tembakau Madura,A,610,30200,18422000,selesai,transfer_bank,Kediri
+TRX-202606-005,2026-06-17,SUP-006,PT Prima Tembakau,pabrik,Tembakau Kasturi,A,530,38500,20405000,dibayar,transfer_bank,Jember
+TRX-202606-006,2026-06-21,SUP-008,PT Gudang Nusantara,pabrik,Tembakau Jawa,B,490,27650,13548500,dikirim,transfer_bank,Bojonegoro
+TRX-202606-007,2026-06-24,SUP-005,UD Sumber Jaya,pengepul,Tembakau Madura,C,310,28650,8881500,dibatalkan,cod,Bangkalan
+TRX-202606-008,2026-06-28,SUP-001,PT Gudang Nusantara,pabrik,Tembakau Madura,A,580,31900,18502000,selesai,transfer_bank,Surabaya

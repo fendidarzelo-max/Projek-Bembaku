@@ -1,0 +1,12 @@
+kode_batch,id_pemasok,varietas_tembakau,grade,tanggal_panen,stok_awal_kg,stok_terjual_kg,stok_sisa_kg,kadar_air_persen,lokasi_gudang
+BCH-2601-01,SUP-001,Tembakau Madura,A,2026-01-02,1500,1390,110,12.5,Gudang Pamekasan A
+BCH-2601-02,SUP-002,Tembakau Madura,A,2026-01-04,3600,3350,250,11.8,Gudang Sumenep Utama
+BCH-2601-03,SUP-003,Tembakau Madura,B,2026-01-10,1200,770,430,13.4,Gudang Sampang Timur
+BCH-2601-04,SUP-004,Tembakau Madura,A,2026-02-01,2400,2080,320,12.1,Gudang Pamekasan B
+BCH-2602-05,SUP-005,Tembakau Madura,B,2026-02-12,1100,630,470,13.9,Gudang Bangkalan
+BCH-2602-06,SUP-006,Tembakau White Burley,A,2026-01-08,4200,3880,320,11.5,Gudang Jember Sentral
+BCH-2602-07,SUP-006,Tembakau Kasturi,A,2026-01-20,1800,1390,410,12.0,Gudang Jember Sentral
+BCH-2603-08,SUP-007,Tembakau Paiton,A,2026-01-14,3800,3400,400,12.2,Gudang Probolinggo
+BCH-2603-09,SUP-008,Tembakau Jawa,B,2026-02-10,2200,1300,900,13.1,Gudang Bojonegoro
+BCH-2604-10,SUP-009,Tembakau Jawa,C,2026-03-05,950,580,370,14.6,Gudang Pacitan
+BCH-2604-11,SUP-010,Tembakau Kasturi,A,2026-02-18,1650,1300,350,12.4,Gudang Bondowoso

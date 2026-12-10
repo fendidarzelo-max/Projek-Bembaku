@@ -21,6 +21,7 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/excel', [DashboardController::class, 'downloadExcel'])->name('dashboard.excel');
     Route::resource('products', ProductController::class)->except('show');
 
     // Transaksi (e-Business)
@@ -37,6 +38,7 @@ Route::middleware('auth')->group(function () {
 
     // Modul SPK dan BA
     Route::get('/spk', [SpkController::class, 'index'])->name('spk.index');
+    Route::get('/spk/excel', [SpkController::class, 'downloadExcel'])->name('spk.excel');
     Route::get('/data/spk-suppliers', [SpkController::class, 'apiSuppliers'])->name('api.spk.suppliers');
     Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
     Route::get('/ba', [AnalyticsController::class, 'index'])->name('ba.index');

@@ -1,0 +1,11 @@
+id_pemasok,nama_pemasok,peran,kabupaten_kota,provinsi,klaster_madura,kapasitas_panen_kg,rating_kualitas
+SUP-001,Pak Slamet,petani,Kabupaten Pamekasan,Jawa Timur,Ya,4500,4.8
+SUP-002,Pak Hasan,petani,Kabupaten Sumenep,Jawa Timur,Ya,5200,4.9
+SUP-003,H. Ahmad Fauzi,pengepul,Kabupaten Sampang,Jawa Timur,Ya,8000,4.6
+SUP-004,UD Tani Makmur,pengepul,Kabupaten Pamekasan,Jawa Timur,Ya,12500,4.7
+SUP-005,Poktan Sumber Rejeki,petani,Kabupaten Bangkalan,Jawa Timur,Ya,3800,4.4
+SUP-006,CV Tembakau Jember Jaya,pengepul,Kabupaten Jember,Jawa Timur,Tidak,15000,4.9
+SUP-007,Pak Sutrisno,petani,Kabupaten Probolinggo,Jawa Timur,Tidak,6100,4.7
+SUP-008,Koperasi Tani Bojonegoro,pengepul,Kabupaten Bojonegoro,Jawa Timur,Tidak,9400,4.5
+SUP-009,Pak Budi Santoso,petani,Kabupaten Pacitan,Jawa Timur,Tidak,3200,4.2
+SUP-010,UD Karya Tani Nusantara,pengepul,Kabupaten Bondowoso,Jawa Timur,Tidak,7600,4.6
